@@ -41,11 +41,11 @@ Every status change is written to an event log (who, what, when) and triggers no
 4. Desk hands out the new key and checks the spare back in; request closes.
 5. Then: alerts, key found and roll back, spare keys page, completed page with stats, mobile field view, messages.
 
-## Proposed stack (confirm in the first session)
+## Stack (confirmed 2026-12-26)
 
 - Next.js (App Router) + TypeScript + Tailwind
 - Supabase: Postgres, Auth, Row Level Security, Realtime
-- Email: Resend (or Supabase SMTP)
+- Email: Resend, added in Stage 3 (decided)
 - Hosting: Vercel (app) + Supabase (database)
 - Tests: Vitest for logic, Playwright for the core loop
 
@@ -83,3 +83,34 @@ Style: Inter; brand red #b21e2a; page #f5f5f5; text #1a1a1a / #374151 / #6b7280 
 - Ameer wants to build this together step by step and understand each piece, not have the whole app generated at once.
 - Plan before coding; small commits; one feature per branch.
 - Keep README and this file updated as decisions change.
+
+## Project skills
+
+Installed in `.claude/skills/` (source and license in `THIRD_PARTY_LICENSE` there). Where a skill conflicts with this file, this file wins.
+
+- `/plan-phase N`: plan one numbered core flow before coding. Use this file (core flows, data model, decisions, design) in place of the `implementation_plan.md`, `requirements.md`, `design.md` and `technology_decisions.md` it asks for.
+- `/execute-phase N`: build an approved plan, tests first. Pause after each task to explain it to Ameer. Do the Layer 4 review in the same session unless Ameer asks for a subagent.
+- `/diagnose`: find the root cause of a bug before fixing it.
+- `/verify`: run the proof before saying something works.
+- `/commit-phase` is mentioned by these skills but is not installed on purpose: it merges and pushes to main. Commit, push or merge only when Ameer asks.
+
+## Sessions and documentation
+
+Work is split into sessions, one per direction. Each stays on its own topic and points Ameer to the right session for anything else.
+
+| Session | Covers | Log file |
+| --- | --- | --- |
+| Planning | Scope, order of work, phase plans, open decisions | `docs/log/planning.md` |
+| Documents | Everything else in `docs/`, and README | none |
+| Product design | Figma, flows, wording, accessibility | `docs/log/product-design.md` |
+| Frontend | Pages, components, styling | `docs/log/frontend.md` |
+| Database | Tables, access rules, seed data, logins, server logic | `docs/log/database.md` |
+| Browser testing | Trying the app in a browser, Playwright, bug reports | `docs/log/browser-testing.md` |
+| Operations | Deployment, environments, secrets, email, monitoring | `docs/log/operations.md` |
+| Marketing | Demo story, landing copy, portfolio and stakeholder material | `docs/log/marketing.md` |
+
+- **Start of work:** read `docs/STATUS.md` and your own log.
+- **End of meaningful work:** append a dated entry to your own log: what changed, decisions and why, open questions, what is next. Then message the Documents session (find it by title) so it can update the shared docs. If you can't, tell Ameer.
+- **One writer per file:** only Documents edits `docs/STATUS.md`, `docs/DECISIONS.md`, `docs/CHANGELOG.md` and `docs/notes/`. Other sessions write only their own log.
+- **One coding session at a time:** all sessions share this folder and its current git branch. Before changing code or switching branch, check `git status` and the branch; if another session's work is unfinished, stop and tell Ameer.
+- Never put real student data, passwords, keys or core codes in the docs.
