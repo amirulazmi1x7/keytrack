@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+/* KeyTrack design tokens. Each --color-* becomes a Tailwind class,
+   for example --color-brand gives bg-brand and text-brand. */
+@theme inline {
+  --font-sans: var(--font-inter);
+}
+
+@theme {
+  --color-brand: #b21e2a;
+  --color-page: #f5f5f5;
+  --color-line: #e5e7eb;
+  --color-ink: #1a1a1a;
+  --color-ink-soft: #374151;
+  --color-ink-muted: #6b7280;
+  --color-ink-faint: #9ca3af;
+}
