@@ -48,6 +48,22 @@ Every status change is written to an event log (who, what, when) and triggers no
 - Email: Resend, added in Stage 3 (decided)
 - Hosting: Vercel (app) + Supabase (database)
 - Tests: Vitest for logic, Playwright for the core loop
+- Versions: Node 22 (`.nvmrc`), TypeScript 6.0 until the Next.js lint tools support 7
+- Next.js 16 differs from older versions: read `AGENTS.md` before writing Next.js code
+
+### Commands
+
+Run `nvm use` first.
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Run the app at http://localhost:3000 |
+| `npm run lint` | Check code style and common mistakes |
+| `npm run typecheck` | Check types |
+| `npm test` | Unit tests (Vitest), files named `*.test.ts` next to the code |
+| `npm run build` then `npm run test:e2e` | Browser tests (Playwright) in `e2e/`, run against the production build |
+
+Colors are named in `src/app/globals.css`: use classes like `bg-brand`, `bg-page`, `border-line` and `text-ink-soft`, not raw hex values.
 
 ## Data model (starting sketch)
 

@@ -10,3 +10,13 @@
 - **Changed:** installed four skills in `.claude/skills/` (`plan-phase`, `execute-phase`, `diagnose`, `verify`). Left out `commit-phase` because it merges and pushes to main.
 - **Changed:** split work into one session per direction, with shared docs in `docs/`.
 - **Next:** confirm the stack, then set up the app on a `setup` branch.
+
+### App setup (branch `setup`)
+
+- **Decided:** main stack confirmed by Ameer: Next.js, TypeScript, Tailwind, Supabase, Vercel. Tests: Vitest and Playwright.
+- **Changed:** added the app skeleton: temporary start page, Inter, the colors from `CLAUDE.md` as Tailwind names, and a first rule in `src/lib/request-status.ts` (a found key can be reported until the new key is picked up).
+- **Kept:** the Next.js 16 default caching settings (`cacheComponents`, `partialPrefetching`), because its docs say they become standard in the next major version. Data is loaded fresh unless we choose to cache it.
+- **Checked:** lint, type check, build, 8 unit test cases and 1 browser test pass. The dev server opens in the app's browser pane.
+- **Note:** `.claude/launch.json` points at Homebrew's Node 22 on Ameer's Mac, because macOS blocks shell scripts from reading Documents there.
+- **Not done:** nothing is pushed or merged. No database, tables or logins yet.
+- **Next:** Database session: design the five Stage 1 tables with Ameer, then start local Supabase. Frontend session: shared staff layout. One at a time when changing code.
