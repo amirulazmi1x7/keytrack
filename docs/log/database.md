@@ -358,3 +358,47 @@ On the `database` branch, not merged.
 ### Next
 
 Take a spare back, including stopping a lock change when an overdue spare returns in time.
+
+## 2026-12-30: taking a spare back
+
+On the `database` branch, not merged.
+
+### Built
+
+- Migration `20261230190000_return_spare.sql`: the column `spare_key_loans.last_reminded_at` and four functions for the desk.
+
+| Function | Use |
+| --- | --- |
+| `return_spare(for_loan)` | Check a spare in. Closes the loan and returns one of the outcomes below |
+| `undo_return_spare(for_loan)` | Undo a wrong click, within 15 minutes |
+| `mark_spare_found(for_student)` | Undo "missing" when a spare turns up |
+| `record_reminder(for_loan)` | Save when the student was last reminded. It sends nothing yet |
+
+| Outcome of a return | When |
+| --- | --- |
+| `returned` | A normal return, overdue or not |
+| `request_cancelled` | The lock change was for this spare and the lock is not changed yet. The request becomes `key_found` |
+| `request_continues` | As above, but another key is missing: a resident's own key, or a spare a roommate borrowed and lost |
+| `lock_already_changed` | The lock is changed, so the spare no longer fits. The loan still closes |
+
+- 46 new database tests, 220 in total, all passing. Also tried through the local web address, including two desks checking in one spare at once.
+
+### Error names (`hint`)
+
+`not_allowed`, `loan_not_found`, `already_returned`, `not_returned`, `request_changed`, `spare_already_out`, `too_late_to_undo`, `no_spare`, `not_missing`, `return_instead`.
+
+### Choices made while building
+
+- **Undo lasts 15 minutes,** and only for a return that did not touch a lock change request.
+- **The desk can undo "missing".** This replaces "admin only" in the entry above. If a lock change was requested for that spare, it must be checked in instead.
+- **Undoing "missing" does not remove an emergency.** Staff get a note. Nobody can remove the flag yet.
+- **The desk checks in a loan, not a student,** so it still works after a student moves out.
+
+### Not built
+
+- Removing the emergency flag.
+- Who pays when `request_continues`: the request still carries the borrower's name, though their spare is back.
+
+### Next
+
+The database side of the desk's lend and return work is done. The screens can now use it. Later: the status function for the key shop (Stage 2).
