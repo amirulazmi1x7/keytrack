@@ -316,3 +316,45 @@ When it refuses, the error's `hint` holds a short name for the app to check, and
 ### Next
 
 Lend a spare (lockouts and roommates), then take a spare back.
+
+## 2026-12-30: lending a spare
+
+On the `database` branch, not merged.
+
+### Decided by Ameer
+
+- **When a roommate's own key and spare are both gone, the room's open request becomes an emergency.**
+
+### Built
+
+- Migration `20261230170000_lend_spare.sql`, with four functions for the desk:
+
+| Function | Use | Result |
+| --- | --- | --- |
+| `lend_spare(for_student)` | Lockout, or a lost or broken key reported earlier without a spare | Lends the student's own spare. A lockout gets a return time from the settings. A lost or broken key loan belongs to the request and is due at pickup |
+| `count_lockout_loans(for_student)` | Before lending | Lockout loans since `semester_start`. It never stops a loan |
+| `add_lost_key(for_student, note, lend_spare)` | A roommate loses their key while the room has an open lock change | Marks the key missing, adds a staff note, can lend their spare |
+| `mark_spare_missing(for_student)` | The spare is not in the drawer, or the student lost it | Stops lending. An open loan stays open |
+
+- `add_lost_key` and `mark_spare_missing` make the request an emergency when one person's own key and spare are both gone.
+- 43 new database tests, 172 in total, all passing. Also tried through the local web address with the demo logins.
+
+### Error names (`hint`)
+
+`not_allowed`, `student_not_found`, `no_key`, `no_spare`, `spare_missing`, `spare_already_out`, `no_open_request`, `already_reported`, `already_missing`.
+
+### Choices made while building
+
+- **Free loans are a count, not a block.** The desk can always lend.
+- **A roommate's lost key is a staff note,** so students do not see who else lost a key.
+- **`create_request` does not set the emergency flag by itself.** The form suggests it and the desk decides.
+- Undoing "missing" is admin only for now. The return function will handle a spare that comes back.
+
+### Decided afterwards by Ameer
+
+- **A lost spare skips the grace period.** When a student says they lost the borrowed spare, the desk marks it missing and can ask for the lock change at once. The grace period still applies while the spare may come back. (An earlier version of this note said the opposite, from a misread answer.)
+- Migration `20261230180000_lost_spare_skips_grace.sql` updates `create_request`. 45 lending tests, 174 database tests in total.
+
+### Next
+
+Take a spare back, including stopping a lock change when an overdue spare returns in time.
