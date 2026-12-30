@@ -83,34 +83,34 @@ select is((select count(*)::int from pg_tables where schemaname = 'public' and n
   'every table has row level security on');
 
 -- What each person sees ------------------------------------------------------
-select is(:visible, '2 2 2 | 7 3 4 | 2 2 2 | 2 6 2 | 6', 'the test data is what we expect');
+select is(:visible, '2 2 2 | 7 3 4 | 2 2 2 | 2 6 2 | 7', 'the test data is what we expect');
 
 select pg_temp.log_in('a1');
-select is(:visible, '2 2 2 | 1 0 1 | 1 1 0 | 0 0 1 | 6', 'a student sees only their own records, and no notes or key codes');
+select is(:visible, '2 2 2 | 1 0 1 | 1 1 0 | 0 0 1 | 7', 'a student sees only their own records, and no notes or key codes');
 select is((select count(*)::int from public.requests where id = '00000000-0000-0000-0000-0000000000f9'), 0,
   'a student cannot open someone else''s request, even with its id');
 
 reset role; select pg_temp.log_in('a2');
-select is(:visible, '2 2 2 | 1 0 1 | 0 0 0 | 0 0 0 | 6', 'a roommate cannot see who lost the key');
+select is(:visible, '2 2 2 | 1 0 1 | 0 0 0 | 0 0 0 | 7', 'a roommate cannot see who lost the key');
 
 reset role; select pg_temp.log_in('a3');
-select is(:visible, '2 2 2 | 1 1 3 | 2 2 1 | 1 4 2 | 6', 'a worker sees their desk''s hall, plus their own records as a resident');
+select is(:visible, '2 2 2 | 1 1 3 | 2 2 1 | 1 4 2 | 7', 'a worker sees their desk''s hall, plus their own records as a resident');
 select is((select count(*)::int from public.request_notes where request_id = '00000000-0000-0000-0000-0000000000f9'), 0,
   'a worker cannot read staff notes on their own request in another hall');
 select is((select count(*)::int from public.room_key_sets where key_code = 'TEST 2'), 0,
   'a worker cannot see key codes for another desk''s hall');
 
 reset role; select pg_temp.log_in('a4');
-select is(:visible, '2 2 2 | 1 2 3 | 2 2 2 | 2 6 2 | 6', 'a worker with two desks sees both halls');
+select is(:visible, '2 2 2 | 1 2 3 | 2 2 2 | 2 6 2 | 7', 'a worker with two desks sees both halls');
 
 reset role; select pg_temp.log_in('a8');
-select is(:visible, '2 2 2 | 1 0 0 | 0 0 0 | 0 0 0 | 6', 'a worker with no desk sees no students or requests');
+select is(:visible, '2 2 2 | 1 0 0 | 0 0 0 | 0 0 0 | 7', 'a worker with no desk sees no students or requests');
 
 reset role; select pg_temp.log_in('a5');
-select is(:visible, '2 2 2 | 1 0 4 | 2 2 2 | 2 6 2 | 6', 'the key shop sees every student, request and key');
+select is(:visible, '2 2 2 | 1 0 4 | 2 2 2 | 2 6 2 | 7', 'the key shop sees every student, request and key');
 
 reset role; select pg_temp.log_in('a6');
-select is(:visible, '2 2 2 | 7 3 4 | 2 2 2 | 2 6 2 | 6', 'an admin sees everything');
+select is(:visible, '2 2 2 | 7 3 4 | 2 2 2 | 2 6 2 | 7', 'an admin sees everything');
 
 reset role; select pg_temp.log_in('a7');
 select is(:visible, '0 0 0 | 0 0 0 | 0 0 0 | 0 0 0 | 0', 'a login with no profile sees nothing');

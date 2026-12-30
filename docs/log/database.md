@@ -265,3 +265,54 @@ Functions for Stage 1: create a request, lend a spare, take a spare back.
 - The number of keys does not say how many people live in a room, so nothing should work out room size from it.
 - **Confirmed by Ameer:** the resident holds key 1 and borrows spare 3. Keys 2 and 4 have no holder.
 - The fake data now has a single room, Ogg 340. Totals are 14 rooms, 31 students and 72 keys. The 92 database tests still pass.
+
+## 2026-12-30: creating a request
+
+On the `database` branch, not committed yet.
+
+### New rules from Ameer
+
+- **A spare that is not returned leads to a lock change.** The desk reminds the student every day. After a grace period, the desk can ask the key shop to change the lock. Ameer suggested 72 hours after the return time.
+- **The physical lock change is the hard deadline.** If the student finds the key or returns the spare before then, the request is cancelled, the key shop undoes its records, and the student is not charged. After it, there is no cancelling. This corrects the earlier rule that a request could be cancelled any time before pickup.
+
+### Built
+
+- Migration `20261230160000_spare_not_returned.sql`: a third request type.
+- Migration `20261230160100_create_request.sql`: the `create_request` function and a new setting, `overdue_grace_hours` (72, placeholder).
+- 37 new database tests, 129 in total, all passing. App lint, type check and unit tests also pass.
+- Also tried through the local web address with the demo logins. When two desks sent a lost key for the same room at the same moment, one succeeded and the other was shown the open request.
+- Fake data: Theo Lindqvist (Ogg 212) has a spare past the grace period. Omar Haddad's is overdue but still within it.
+
+### How `create_request` works
+
+Input: `for_student`, `issue`, `broken_because`, `is_emergency`, `note`, `lend_spare`. It returns the new request, with its code. It saves the request, the first history event, the note, the missing key and the loan together, or nothing at all.
+
+| Type | Key marked missing | Spare |
+| --- | --- | --- |
+| Lost | the student's own key | can be lent |
+| Broken | none | can be lent |
+| Spare not returned | the spare | cannot be lent; the overdue loan is linked and stays open |
+
+When it refuses, the error's `hint` holds a short name for the app to check, and `detail` holds the open request's code or the end of the grace period:
+`not_allowed`, `student_not_found`, `reason_required`, `reason_not_allowed`, `request_already_open`, `no_spare`, `spare_missing`, `spare_already_out`, `cannot_lend_spare`, `no_loan`, `grace_period`.
+
+### Choices made while building
+
+- Only desk workers and admins can use it. Students reporting their own key will get a separate function.
+- One open lock change per room now covers both lost keys and unreturned spares.
+- If a locked out student already has their spare and then reports the key lost or broken, they keep that spare. The loan is linked to the request and becomes due at pickup.
+- Request codes can skip numbers, because a refused request may use one up.
+
+### Not built yet
+
+- Cancelling a request, and refusing to cancel once the status is "installed".
+- What happens to the open request when an overdue spare comes back. This belongs in the return function.
+- Daily reminders. The desk can see overdue loans, but nothing records or sends reminders.
+
+### Open question
+
+- If a roommate loses their key too and their spare is missing, should the room's open request become an emergency? Recommended: yes, in the lending function.
+
+### Next
+
+Lend a spare (lockouts and roommates), then take a spare back.

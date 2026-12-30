@@ -99,7 +99,7 @@ insert into public.keys (id, key_set_id, number, type, pair, student_id) values
 select lives_ok($$select pg_temp.lend('6', 'e1')$$, 'a spare that went missing does not block a new loan');
 
 -- Settings
-select is((select count(*)::int from public.settings), 6, 'the settings have starting values');
+select is((select count(*)::int from public.settings), 7, 'the settings have starting values');
 select throws_ok($$update public.settings set value = 'three days' where name = 'lockout_loan_hours'$$,
   '23514', null, 'loan hours must be a number');
 

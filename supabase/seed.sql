@@ -211,7 +211,7 @@ join public.keys own on own.type = 'own' and own.student_id = r.student_id
 join public.keys spare on spare.key_set_id = own.key_set_id and spare.type = 'spare' and spare.pair = own.pair
 where not spare.is_missing;
 
--- Lockouts: one returned, one still out, one overdue.
+-- Lockouts: one returned, one still out, two overdue.
 insert into public.spare_key_loans (key_id, student_id, reason, lent_by, lent_at, due_at, returned_to, returned_at)
 select spare.id, st.id, 'lockout', '10000000-0000-0000-0000-000000000002', now() - v.age, now() - v.age + interval '72 hours',
   case when v.returned then '10000000-0000-0000-0000-000000000002'::uuid end,
@@ -219,7 +219,8 @@ select spare.id, st.id, 'lockout', '10000000-0000-0000-0000-000000000002', now()
 from (values
   ('0000007716', interval '15 days', true),   -- Ben Okafor, returned
   ('0000008365', interval '1 day',   false),  -- Grace Obi, still out
-  ('0000006094', interval '5 days',  false)   -- Omar Haddad, overdue
+  ('0000006094', interval '5 days',  false),  -- Omar Haddad, overdue, within the grace period
+  ('0000002267', interval '8 days',  false)   -- Theo Lindqvist, past it: the desk can ask for a lock change
 ) as v (sid, age, returned)
 join public.students st on st.student_id = v.sid
 join public.keys own on own.type = 'own' and own.student_id = st.id
