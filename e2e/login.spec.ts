@@ -1,15 +1,11 @@
-import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
-import { loadEnvConfig } from "@next/env";
-
-loadEnvConfig(process.cwd());
-const databaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+import { expect, test } from "@playwright/test";
+import { databaseUrl, demoPassword, hasLocalDatabase, logIn } from "./demo-login";
 
 const PEOPLE = [
-  { email: "student@example.com", name: "Sam Torres", path: "/student" },
-  { email: "desk@example.com", name: "Dana Whitfield", path: "/desk" },
-  { email: "keyshop@example.com", name: "Morgan Ellis", path: "/key-shop" },
-  { email: "admin@example.com", name: "Casey Rowe", path: "/admin" },
+  { email: "student@example.com", greeting: "Signed in as Sam Torres", path: "/student" },
+  { email: "desk@example.com", greeting: "Hi Dana.", path: "/desk" },
+  { email: "keyshop@example.com", greeting: "Hi Morgan.", path: "/key-shop" },
+  { email: "admin@example.com", greeting: "Hi Casey.", path: "/admin" },
 ];
 
 test.describe("with no database settings", () => {
@@ -25,32 +21,13 @@ test.describe("with no database settings", () => {
 });
 
 test.describe("with the local database", () => {
-  // Demo logins must never be tried anywhere but this computer.
-  test.skip(
-    !/^http:\/\/(127\.0\.0\.1|localhost):/.test(databaseUrl ?? ""),
-    "needs the local database",
-  );
+  test.skip(!hasLocalDatabase, "needs the local database");
 
-  /** The demo password lives only in the seed file. */
-  function demoPassword() {
-    const seed = readFileSync("supabase/seed.sql", "utf8");
-    const found = seed.match(/extensions\.crypt\('([^']+)'/);
-    if (!found) throw new Error("No demo password in supabase/seed.sql");
-    return found[1];
-  }
-
-  async function logIn(page: Page, email: string, password: string) {
-    await page.goto("/login");
-    await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Log in" }).click();
-  }
-
-  for (const { email, name, path } of PEOPLE) {
+  for (const { email, greeting, path } of PEOPLE) {
     test(`${email} lands on ${path} and nowhere else`, async ({ page }) => {
       await logIn(page, email, demoPassword());
       await expect(page).toHaveURL(path);
-      await expect(page.getByText(`Signed in as ${name}`)).toBeVisible();
+      await expect(page.getByText(greeting)).toBeVisible();
 
       for (const other of PEOPLE) {
         await page.goto(other.path);
@@ -70,16 +47,20 @@ test.describe("with the local database", () => {
     await expect(page).toHaveURL("/login");
   });
 
-  test("logging out closes the page, even with the back button", async ({
+  test("logging out clears the page, even with the back button", async ({
     page,
   }) => {
     await logIn(page, "desk@example.com", demoPassword());
+    await expect(page.getByText("Hi Dana.")).toBeVisible();
     await page.getByRole("button", { name: "Log out" }).click();
     await expect(page).toHaveURL("/login");
+    // Count 0, not just hidden: Next.js can keep the last page in the tab,
+    // where the next person at a shared computer could dig it out.
+    await expect(page.getByText("Hi Dana.")).toHaveCount(0);
 
     await page.goBack();
     await expect(page).toHaveURL("/login");
-    await expect(page.getByText("Dana Whitfield")).toBeHidden();
+    await expect(page.getByText("Hi Dana.")).toHaveCount(0);
   });
 
   test("visitors and made-up login cookies are sent to login", async ({

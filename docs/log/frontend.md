@@ -39,3 +39,40 @@ With the local database running and `.env.local` filled in, run `npm run dev` an
 ### Next
 
 The shared staff layout (red sidebar, desk switcher, frosted cards) from FD-01a to FD-01d. Then a short plan for New request.
+
+## 2027-01-01: shared staff layout
+
+On the `desk-screens` branch. Login was committed first, as `fe9c0b6` (key found rule) and `6107b0e` (login).
+
+### Built
+
+- **Staff layout** (`src/components/staff-layout.tsx`): the red sidebar and page area, used by desk, key shop and admin pages. Each role passes its own links.
+- **Frosted cards:** the look is one `frosted` class in `globals.css`, used through `FrostedCard` and `StatCard`.
+- **Desk Home** at `/desk`, from FD-01a to FD-01d: the desk's name, a greeting, and three real counts (open requests, ready for pickup, spares out with how many are overdue).
+- **Desk switcher:** shown only to workers with more than one desk. It saves the choice with `set_current_desk`, so it is kept after a reload. Escape or a click elsewhere closes it.
+
+### Decisions and why
+
+- **Links to pages that don't exist yet are dimmed** (New, Spares, Policy). Each turns on when its page is built.
+- **Log out sits at the bottom of the sidebar.** The designs have no place for it. It replaces the arrow there, which has no drawn expanded state for staff.
+- **Sidebar links sit in the middle of the page height on every page,** not near the top as in Figma (asked for by Ameer). Do the same for the student sidebar when it is built. For Product design: the staff frames still show them at the top.
+- **Sidebar labels are 12px,** not 10px, following Product design's accessibility note.
+- **Left out of the counts:** the green "Hand out" tag, which looks like a button (Product design, FD-01 notes).
+- **Open requests** means every request that is not picked up or cancelled (key found).
+- **If no desk was picked,** or that assignment was removed, the first desk by name is shown.
+- **The layout does not check who is signed in.** Every page must still call `requireRole`.
+
+- **Log out is a full page load** (`src/app/logout/route.ts`), not a Next.js action. Found while Ameer was trying the logins: Next.js keeps the last page hidden in the browser tab, so the next person at a shared computer could have dug it out. Always log out through a plain form to `/logout`.
+
+### Checked
+
+- Lint, types, 23 unit tests and the browser tests, including new ones in `e2e/desk-home.spec.ts`. Both desks' counts match the database.
+- Compared with FD-01a and FD-01b at 1280 x 832, and looked at a 700 pixel wide window.
+
+### Not built
+
+- The Home request list, Ready for pickup list and Spare keys list. The Requests card says so.
+
+### Next
+
+A short plan for New request (FD-02 and FD-03 screens), for Ameer to approve first. The Home lists are not in the current plan, so they need a place in it.

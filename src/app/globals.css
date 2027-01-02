@@ -8,10 +8,23 @@
 
 @theme {
   --color-brand: #b21e2a;
+  --color-brand-soft: #fdecee;
   --color-page: #f5f5f5;
   --color-line: #e5e7eb;
+  --color-line-strong: #858c99;
   --color-ink: #1a1a1a;
   --color-ink-soft: #374151;
   --color-ink-muted: #6b7280;
   --color-ink-faint: #9ca3af;
+}
+
+/* Frosted glass cards: see-through white, a blur behind, a bright inner edge
+   and a wide soft shadow. */
+@utility frosted {
+  background: rgb(255 255 255 / 0.45);
+  backdrop-filter: blur(16px);
+  box-shadow:
+    0 0 0 0.5px #c9c9c9,
+    0 8px 40px rgb(0 0 0 / 0.16),
+    inset 0 0 8px 3px rgb(255 255 255 / 0.9);
 }
