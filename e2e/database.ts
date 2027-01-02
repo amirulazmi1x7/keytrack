@@ -26,8 +26,9 @@ const tables = (number: string) => ({
 });
 
 /**
- * Runs a test on one Ogg room, then puts the room back exactly as it was. Tests
- * run at the same time, so two that use the same room take turns.
+ * Runs a test on one Ogg room as the fake data starts it, then puts the room
+ * back exactly as it was, with anything a person tried there. Tests run at the
+ * same time, so two that use the same room take turns.
  */
 export async function withRoom(number: string, run: () => Promise<void>) {
   const unlock = await lockRoom(number);
@@ -39,6 +40,7 @@ export async function withRoom(number: string, run: () => Promise<void>) {
     ),
   }));
   try {
+    startFresh(number);
     await run();
   } finally {
     // "replica" skips the triggers that protect the history, for this change only.
@@ -55,6 +57,31 @@ export async function withRoom(number: string, run: () => Promise<void>) {
     );
     unlock();
   }
+}
+
+// The keys that start out missing. See supabase/seed.sql.
+const MISSING_AT_START: Record<string, string> = { "109": "1, 3", "118": "1" };
+
+/** Takes back what was done in a room since the fake data was loaded. */
+function startFresh(number: string) {
+  const where = tables(number);
+  const loaded = "(select min(created_at) from auth.users)";
+  sql(
+    `begin; set local session_replication_role = replica;
+     delete from request_notes where ${where.request_notes} and created_at > ${loaded};
+     delete from request_events where ${where.request_events} and created_at > ${loaded};
+     delete from spare_key_loans where ${where.spare_key_loans} and lent_at > ${loaded};
+     delete from requests where ${where.requests} and created_at > ${loaded};
+     update spare_key_loans set returned_at = null, returned_to = null
+       where ${where.spare_key_loans} and returned_at > ${loaded};
+     update requests q set emergency = (q.code = 'KR-1054'), status = (
+         select e.to_status from request_events e where e.request_id = q.id
+         order by e.created_at desc limit 1)
+       where ${where.requests};
+     update keys set is_missing = number in (${MISSING_AT_START[number] ?? "0"})
+       where ${where.keys};
+     commit;`,
+  );
 }
 
 /** Making a folder fails if it exists. Playwright empties test-results each run. */

@@ -196,3 +196,49 @@ Part 2: lost or broken key, emergency, lending the spare, and the confirmation.
 - Requests cancelled because the key was found are not on Home. Figma shows them until the spare is back; that belongs with the key found flow (Stage 5).
 - Home does not refresh by itself while it is open.
 - Spares and Policy pages, and the request page.
+
+## 2027-01-01: key shop plan (approved by Ameer the same day)
+
+Stage 2, split where the database work starts. Kept here, not in a root `phase2_plan.md`, so there is one place to look.
+
+**2a. The queue (KS-01). No database change.**
+- Every request from Sent to Lock changed, for all halls. Emergencies first, then the longest wait.
+- Room, desk, sent date, days waiting, status, and reason: lost, broken, or spare not returned (missing from Figma).
+- Counts for New, Scheduled, Ready to install and Done this week. Search by room or request number, hall filter, sort.
+- Read only: no checkboxes, "Open", "Mark done" or system dots until they work. No student names; Figma hides them too.
+- Tests: order, days waiting in Madison time, filters with no match, 40 requests, phone width, and other roles kept out.
+
+**2b. Status function and `record_updates`. Migration, by the Database session.**
+- One function that checks the move, writes the event, and refuses going back or skipping ahead. A way to remove the Emergency tag (decided 2027-01-01).
+- Decided by Ameer with the plan: store only the packet number, not lock core or fob codes. A broken key goes Sent, Received, Ready for pickup, Picked up.
+
+**2c. Request page (KS-02, KS-03).** Details, steps, history, notes, scheduling (also several at once from the queue), and ticking off Keystone, StarRez, the tracking sheet and Lenel.
+
+**2d. Close out (KS-04).** Install checklist, lock changed, then ready for pickup. The new key set replaces the old one.
+
+Left for Stage 5: alerts, roll back, completed page, field view. Emails are Stage 3, so no screen says "notified" before then.
+
+## 2027-01-01: key shop queue (part 2a)
+
+### Built
+
+- `/key-shop` lists every open request from all halls (KS-01), with four counts, search by room or request number, a hall filter and three orders. Emergencies stay on top in every order.
+- `src/lib/queue.ts` holds the rules, `src/lib/queue-data.ts` the query. Home and the queue share `ListTable`.
+
+### Decisions and why
+
+- **No student names,** on the page or in what is sent to the browser. Figma hides them, and the key shop works by room.
+- **A Reason column** instead of the four system dots. It shows lost, broken or spare not returned, which Figma leaves out. The dots come with the records step.
+- **Nothing to press yet:** scheduling, "Open" and "Mark done" need the status function.
+- **"Ready to install" means all records are updated.** Ready for pickup leaves the queue, because that is the desk's work.
+- **Days waiting count Madison calendar days.** "Done this week" starts on Monday.
+- **The list does not refresh by itself.**
+
+### Checked
+
+- Symbols in the search, no matches, a broken key sent by the desk, 39 rows, phone width, and no names in the page.
+- Browser tests failed after Ameer tried the roommate case in room 118, because they expected untouched data. `withRoom` now starts from the original fake data and then puts the room back as it was.
+
+### Next
+
+2b, the status function, by the Database session. Then the request page (2c).

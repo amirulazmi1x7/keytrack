@@ -45,3 +45,26 @@ export function dateText(when: string): string {
 export function updatedText(when: string, now: string): string {
   return dateText(when) === dateText(now) ? timeText(when) : dateText(when);
 }
+
+const isoDay = new Intl.DateTimeFormat("en-CA", {
+  timeZone,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** Counts days on the Madison calendar, so clock changes do not matter. */
+function dayNumber(when: string): number {
+  return Date.parse(`${isoDay.format(new Date(when))}T00:00:00Z`) / 86_400_000;
+}
+
+export function daysBetween(from: string, to: string): number {
+  return dayNumber(to) - dayNumber(from);
+}
+
+/** Weeks run from Monday to Sunday. */
+export function isThisWeek(when: string, now: string): boolean {
+  // Day 0 was a Thursday, so adding 3 puts Mondays at the start of each 7.
+  const week = (day: number) => Math.floor((day + 3) / 7);
+  return week(dayNumber(when)) === week(dayNumber(now));
+}

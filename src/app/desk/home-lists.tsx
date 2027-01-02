@@ -1,4 +1,5 @@
 import { FrostedCard } from "@/components/frosted-card";
+import { ListCell, ListRow, ListTable } from "@/components/list-table";
 import { Tag } from "@/components/tag";
 import {
   loanState,
@@ -18,9 +19,8 @@ type TableProps = {
   showHall: boolean;
 };
 
-/** Every open request. On a narrow screen each row becomes a small block. */
+/** Every open request. */
 export function RequestTable({ requests, now, showHall }: TableProps) {
-  const cell = "py-1 align-top md:py-3.5 md:pr-4";
   return (
     <FrostedCard labelledBy="requests-title" className="min-w-0 flex-1 py-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
@@ -34,73 +34,43 @@ export function RequestTable({ requests, now, showHall }: TableProps) {
       {requests.length === 0 ? (
         <p className="mt-3 text-sm text-ink-soft">No open requests.</p>
       ) : (
-        <table
-          role="table"
-          className="mt-3 w-full text-left text-sm max-md:block"
+        <ListTable
+          columns={[
+            showHall ? "Hall and room" : "Room",
+            "Student",
+            "Status",
+            "Updated",
+            "What to tell the student",
+          ]}
         >
-          <thead role="rowgroup" className="max-md:sr-only">
-            <tr
-              role="row"
-              className="border-b border-line text-xs text-ink-soft uppercase"
-            >
-              {[
-                showHall ? "Hall and room" : "Room",
-                "Student",
-                "Status",
-                "Updated",
-                "What to tell the student",
-              ].map((title) => (
-                <th
-                  key={title}
-                  role="columnheader"
-                  scope="col"
-                  className="pr-4 pb-2 font-semibold"
-                >
-                  {title}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody role="rowgroup" className="max-md:block">
-            {requests.map((request) => {
-              const tag = STATUS_TAGS[request.status];
-              return (
-                <tr
-                  key={request.code}
-                  role="row"
-                  className="max-md:flex max-md:flex-wrap max-md:gap-x-3 max-md:border-b max-md:border-line max-md:py-3"
-                >
-                  <th
-                    role="rowheader"
-                    scope="row"
-                    className={`${cell} text-[0.9375rem] font-bold`}
-                  >
-                    {showHall && `${request.hall} `}
-                    {request.room}
-                  </th>
-                  <td role="cell" className={`${cell} whitespace-nowrap`}>
-                    {shortName(request.student)}
-                  </td>
-                  <td role="cell" className={cell}>
-                    <span className="flex flex-wrap gap-1.5">
-                      <Tag color={tag.color}>{tag.label}</Tag>
-                      {request.emergency && <Tag color="solid">Emergency</Tag>}
-                    </span>
-                  </td>
-                  <td role="cell" className={`${cell} whitespace-nowrap`}>
-                    {updatedText(request.since, now)}
-                  </td>
-                  <td
-                    role="cell"
-                    className={`${cell} text-ink-soft max-md:basis-full`}
-                  >
-                    {tellStudent(request)}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+          {requests.map((request) => {
+            const tag = STATUS_TAGS[request.status];
+            return (
+              <ListRow
+                key={request.code}
+                heading={
+                  showHall ? `${request.hall} ${request.room}` : request.room
+                }
+              >
+                <ListCell className="whitespace-nowrap">
+                  {shortName(request.student)}
+                </ListCell>
+                <ListCell>
+                  <span className="flex flex-wrap gap-1.5">
+                    <Tag color={tag.color}>{tag.label}</Tag>
+                    {request.emergency && <Tag color="solid">Emergency</Tag>}
+                  </span>
+                </ListCell>
+                <ListCell className="whitespace-nowrap">
+                  {updatedText(request.since, now)}
+                </ListCell>
+                <ListCell className="text-ink-soft max-md:basis-full">
+                  {tellStudent(request)}
+                </ListCell>
+              </ListRow>
+            );
+          })}
+        </ListTable>
       )}
     </FrostedCard>
   );
