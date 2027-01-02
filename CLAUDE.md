@@ -27,8 +27,11 @@ Each role only sees what it needs. Students see only their own requests. Desk wo
 ```
 submitted -> received -> scheduled -> records_updated -> installed -> ready_for_pickup -> picked_up
                     \-> key_found (cancel and roll back, only before installed)
+broken key: submitted -> received -> ready_for_pickup -> picked_up (no lock change)
 emergency = a flag on the request, not a status
 ```
+
+The desk and the key shop can remove the emergency flag when it no longer applies. Each removal is saved in the history.
 
 **The physical lock change is the cancel deadline.** If the key is found or the spare returned before `installed`, the request is cancelled at no charge and the key shop undoes its records. After that it cannot be cancelled.
 
@@ -88,7 +91,7 @@ Status changes go through one database function that checks the move and writes 
 - **Integrations are Phase 2.** Phase 1 is standalone: key shop staff update Keystone, StarRez, the spreadsheet and Lenel themselves and tick each off in KeyTrack. Later: read-only StarRez/TMA, then writes, Lenel last (needs UW IT, licenses, security review).
 - **A lock change replaces every key to the room.** Every resident gets a new key, and old spares are retired. The request reaches `picked_up` only when all of them have theirs. Roommates may see that their lock is changing, but not who lost the key.
 - **The code stamped on the key is stored**, visible to desk and key shop, never to students.
-- **OPEN: storing lock core and fob codes.** Decide before Stage 2: store only the packet number, or store codes visible to key shop only.
+- **Lock core and fob codes are never stored.** KeyTrack keeps only the packet number; the key shop has the codes in its own systems (decided 2027-01-01).
 - Never put real key, core or fob codes in the repo or the demo.
 - **Public deployment uses fake data only.** The public link runs a demo with seeded sample data and demo logins per role. Real student data needs UW approval (privacy, hosting) and a separate production setup.
 - Fees are placeholders ("$XX") until Housing confirms amounts.

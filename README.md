@@ -6,7 +6,7 @@ It started as a CS 570 (HCI) class project.
 
 ## Status
 
-Building Stage 1, where the front desk creates a request. The start page is live at https://keytrack-eta.vercel.app: no database or logins yet. See [where we are](docs/STATUS.md) for the current stage and next step.
+Building Stage 2, where the key shop works through the requests the front desk sends. The start page is live at https://keytrack-eta.vercel.app: no database or logins yet. See [where we are](docs/STATUS.md) for the current stage and next step.
 
 The planned public version is a demo with fake data only.
 

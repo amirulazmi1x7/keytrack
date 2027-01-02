@@ -2,9 +2,9 @@
 
 Last updated: 2027-01-01. Kept up to date by the Documents session.
 
-**Now:** Stage 1, the desk creates a request. Stage 0 (Setup) is done: Ameer approved the login page.
+**Now:** Stage 2, the key shop works the queue, has started. Stage 1, the desk creates a request, is built except for a few pages and waits for Ameer to approve the last screens.
 **Live:** the start page is at https://keytrack-eta.vercel.app. It has no database or logins yet. A push to `main` updates it.
-**Next step:** Ameer reviews a short plan for the New request screen. No code is written for it yet. The login page, shared staff layout and desk Home counts are approved and committed on the `desk-screens` branch (latest `4ff9138`). Nothing on that branch is pushed or merged, so none of it is on the live site. Details are in the [frontend log](log/frontend.md).
+**Next step:** the Database session builds the function that moves a request from one status to the next, and the table for ticking off the key shop's four systems (part 2b). Then Frontend builds the request page (2c) and close out (2d). The key shop queue (2a) is built, tested and committed on the `desk-screens` branch (`525f81d`). That branch is on GitHub but not merged into `main`, so none of it is on the live site. The plan is in the [frontend log](log/frontend.md).
 **Database:** the database side of the desk's work (create a request, lend a spare, take it back) is built, tested and merged into `main` ([pull request](https://github.com/amirulazmi1x7/keytrack/pull/1), `afa5bc3`). An online demo database was created on 2027-01-01, but it is empty and the live site is not connected to it ([operations log](log/operations.md)). Details of the tables and functions are in the [database log](log/database.md).
 **Design:** the Stage 1 desk screens for creating requests, lending and returning are all drawn in Figma and match the database functions. They wait for Ameer's review. Build from the lettered frames (such as FD-06a and FD-07a), not the original FD-06 and FD-07. FD-08 lists the wording for each error. Key shop and student screens also need changes for the unreturned spare and cancel rules, planned with their own stages. Details are in the [product design log](log/product-design.md).
 
@@ -12,14 +12,12 @@ Last updated: 2027-01-01. Kept up to date by the Documents session.
 
 Design and data:
 
-- [ ] Review the short plan for the New request screen, in the Frontend session.
-- [ ] Desk Home lists (requests, ready for pickup, spare keys): they are not built, and the plan has no step for them. When should they be built? Suggested by Documents: right after the New request screen, so a new request shows up on Home.
+- [ ] Try the New request screen and the Home lists: log in as a desk worker on the local app and press **New** ([details and differences from Figma](log/frontend.md)).
+- [ ] Try the key shop queue: log in as the key shop on the local app. It is read only for now.
+- [ ] Merge the `desk-screens` branch into `main`? Recommended: yes, after trying it. This publishes the live site, where logging in stays off until the online database is connected.
 - [ ] Review the desk screens in Figma ([list](log/product-design.md)): Home (FD-01a to FD-01d) and the New request screens (FD-02e to FD-02t, FD-03a to FD-03d), Spare keys (FD-06a to FD-06l), Key policy (FD-07a) and error wording (FD-08).
-- [ ] Emergency tag: who can remove it when it no longer applies, such as when a missing spare turns up? Nobody can today.
 - [ ] Found key photos: who can see them before the request closes? They show the code stamped on the key. Suggested: only that student, the desk and the key shop. Needed by Stage 3.
 - [ ] Found key reports: does the student's report pause the key shop's work before the desk has checked the key? Suggested: yes. Needed by Stage 3.
-- [ ] Lock core and fob codes: store only the packet number, or store codes visible to the key shop only (needed before Stage 2). The code stamped on the key is settled: KeyTrack stores it.
-- [ ] Broken keys: which request steps apply when there is no lock change? Proposed: the same kind of request with fewer steps. Needed for the database function that changes a request's status.
 - [ ] Lock changes: do the new keys reach the desk before or after the lock is changed, and who tells the roommates today? Old keys stop working once the lock is changed.
 - [ ] Locked out with no spare to lend: what does the desk do if the student's own key is in the room and their spare is in there too, or missing? For both keys inside, the screen says to ask their House Fellow, which is a guess.
 
@@ -62,9 +60,19 @@ Legend: [x] done, [~] in progress, [ ] not started
 - [x] Login for each role, with a login page (on the `desk-screens` branch, not merged yet)
 
 ### Stage 1: Desk creates a request [~]
-The database functions that create a request, lend a spare and take it back are built. The staff layout and a desk Home with three counts are built and approved. The New request screen and the Home lists are not built.
+The database functions that create a request, lend a spare and take it back are built. The staff layout and a desk Home with three counts are built and approved. The New request screen (find a student, lost or broken key, locked out, special cases) and the Home lists are built and tested, and wait for Ameer to try them.
 
-### Stage 2: Key shop works the queue and closes out [ ]
+Not built: removing the Emergency tag (the desk and the key shop will be able to, decided 2027-01-01, planned with part 2b), the request page, Spares page, Policy page and handing out keys. Home does not refresh by itself yet, and does not show requests cancelled because the key was found.
+
+### Stage 2: Key shop works the queue and closes out [~]
+Ameer approved the plan on 2027-01-01.
+- [x] 2a. Queue: every open request from all halls, emergencies first, with counts, search and a hall filter (read only)
+- [ ] 2b. Status function, the table for ticking off the four systems, and a way to remove the Emergency tag (sent to the Database session)
+- [ ] 2c. Request page: details, history, notes, scheduling, and ticking off each system
+- [ ] 2d. Close out: install checklist, lock changed, ready for pickup
+
+Alerts, roll back, the completed page and the phone view stay in Stage 5.
+
 ### Stage 3: Student tracker and emails [ ]
 Starts with a domain decision: Resend needs one to email students.
 

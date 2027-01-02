@@ -6,6 +6,12 @@ Kept up to date by the Documents session. "Before 2026-12-26" means the decision
 
 | Date | Decision | Why | Alternatives |
 | --- | --- | --- | --- |
+| 2027-01-01 | KeyTrack stores only the packet number, not lock core or fob codes | The codes are sensitive, and the key shop keeps them in its own systems | Store the codes, visible to the key shop only |
+| 2027-01-01 | A broken key request goes through four steps: Sent, Received, Ready for pickup, Picked up | It has no scheduling, records or lock change | - |
+| 2027-01-01 | The key shop stage is built in four parts: queue, status function and records table, request page, close out | Split where the database work starts | - |
+| 2027-01-01 | The `/build-next` skill may commit each page that passes every check, on a feature branch. Pushing, merging and deploying still need Ameer's yes | Work can go on page by page without waiting | Asking before every commit |
+| 2027-01-01 | The desk and the key shop can remove the Emergency tag when it no longer applies, and each removal is saved in the request's history. Not built yet | It can stop applying, such as when a missing spare turns up, and nobody can remove it today | Key shop only |
+| 2027-01-01 | The desk Home lists are built right after the New request screen | Part of the New request plan Ameer approved, so a new request shows up on Home | Leaving them out of the plan |
 | 2027-01-01 | Sidebar links sit in the middle of the page height on every page, including the student pages when they are built | Ameer's choice | Near the top, as the Figma staff frames still show |
 | 2027-01-01 | If a borrower returns the spare in time but the lock still changes because a roommate's key is missing, the borrower pays nothing. Housing still has to confirm | Their key came back | - |
 | 2026-12-30 | Students still upload photos of a found key, and the desk also checks the real key. The photos are deleted once the request closes | - | No photos, only the desk check |
@@ -25,7 +31,7 @@ Kept up to date by the Documents session. "Before 2026-12-26" means the decision
 | 2026-12-29 | `keys` replaces `spare_keys` and lists every key to a room, own and spare | - | A table for spares only |
 | 2026-12-29 | A core change gives every resident of the room a new key. The request closes when all of them have picked it up, and the desk records whether each old key came back | The first table design missed that the whole room swaps keys | A new key only for the student who lost one |
 | 2026-12-29 | Only the desk sees how many residents have picked up. The key shop's work ends at "ready for pickup" | - | - |
-| 2026-12-29 | KeyTrack stores the code stamped on the key, visible to the desk and key shop but not students. Lock core and fob codes are still open | - | - |
+| 2026-12-29 | KeyTrack stores the code stamped on the key, visible to the desk and key shop but not students. Lock core and fob codes were settled on 2027-01-01 | - | - |
 | 2026-12-29 | One open lost key request per room until the lock is changed, and one open broken key request per student | - | One open request per student per issue type |
 | 2026-12-29 | Two tables added: `room_key_sets` (Stage 1, now 13 tables) and `key_handouts` (Stage 2). Spare keys belong to a key set, so old spares are retired with the old code | A core change replaces the room's spares too | Spares linked to rooms |
 | 2026-12-29 | Keep the free address keytrack-eta.vercel.app for now. Look at a domain again in Stage 3 | Resend needs a domain to email students, and email starts in Stage 3 | Buying a domain now |
@@ -69,17 +75,13 @@ Kept up to date by the Documents session. "Before 2026-12-26" means the decision
 
 | Question | Options | Needed by | Waiting on |
 | --- | --- | --- | --- |
-| Lock core and fob codes (key codes are settled) | Store only the packet number, or store codes visible to the key shop only | Before Stage 2 | Ameer |
 | Whether Vercel previews share the demo database at first | Recommended: yes, since its data is fake. Branches with new tables won't work in preview until those tables reach the demo database | First hosted database | Ameer |
 | Whether Housing agrees that the student who borrowed an unreturned spare pays for the lock change, and whether the fee is the same as for a lost key | - | Not recorded | Housing |
 | Whether the "3 to 7 days" shown on the screens is right | - | Not recorded | Housing |
 | Whether any key rules differ by hall | The policy page (FD-07a) assumes they are the same everywhere | Not recorded | Housing |
-| When to build the desk Home lists (requests, ready for pickup, spare keys), which have no step in the plan | Right after the New request screen, so a new request shows up on Home (suggested by Documents) | Stage 1 | Ameer |
-| Who can remove the emergency flag when it no longer applies | Nobody can today | Not recorded | Ameer |
 | Whether Housing agrees that the borrower pays nothing when their spare comes back in time but the lock still changes because a roommate's key is missing | - | Not recorded | Housing |
 | Who can see the found key photos before the request closes | Only that student, the desk and the key shop (suggested by Product design: they show the code stamped on the key) | Stage 3 | Ameer |
 | Whether a student's found key report pauses the key shop's work before the desk checks the key | Yes (suggested by Product design) | Stage 3 | Ameer |
-| Which request steps apply to a broken key, since there is no lock change | Proposed: the same kind of request with fewer steps | Before the database function that changes a request's status | Ameer |
 | What counts as an emergency | Working rule from Ameer: both the student's own key and the loaner key are missing. To confirm: whether anything else counts, such as a broken lock. UW's maintenance page has a wider list of emergency repairs | Not recorded | Key shop |
 | Whether new keys reach the desk before or after a lock change, and who tells the roommates | Old keys stop working once the lock is changed, so roommates need notice | Not recorded | Ameer |
 | What the desk does when a student is locked out with no spare to lend: their own key is in the room, and their spare is in there too or missing | For both keys inside, FD-02i says to ask their House Fellow, which is a guess | Not recorded | Ameer |

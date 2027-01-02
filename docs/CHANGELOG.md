@@ -12,6 +12,15 @@ Newest first, one entry per date. Kept up to date by the Documents session.
 - Fixed log out so the last person's page does not stay in the browser tab on a shared computer (`437b481`).
 - Decided: sidebar links sit in the middle of the page height, on every page.
 - Created an online demo database (Supabase free plan), at Ameer's request. It is empty, and the live site is not connected to it. Each demo login will have its own password, kept out of the repo.
+- Decided: the desk and the key shop can remove the Emergency tag, and each removal is saved in the request's history. Not built yet.
+- Built the New request screen on the `desk-screens` branch, from a four-part plan Ameer approved: find the student (`6313fc0`), lost or broken key with the spare and emergency (`74d7c9e`), locked out (`f87034d`), and special cases (`f6efa72`).
+- Built the desk Home lists: open requests, ready for pickup, and spares out (`a36c3d3`). Frontend reports all tests passing: 58 unit, 34 browser and 220 database. Not pushed.
+- Approved the plan for Stage 2, the key shop, in four parts.
+- Decided: KeyTrack stores only the packet number, not lock core or fob codes.
+- Decided: a broken key request goes Sent, Received, Ready for pickup, Picked up, with no lock change.
+- Built the key shop queue (`525f81d`): every open request from all halls, emergencies first, with no student names. Read only for now. Frontend reports 64 unit and 37 browser tests passing. Not pushed.
+- Added the `/build-next` skill (`69f46b6`), which may commit passing pages on a feature branch.
+- Pushed the `desk-screens` branch to GitHub. It is not merged, so the live site is unchanged.
 
 ## 2026-12-30
 
