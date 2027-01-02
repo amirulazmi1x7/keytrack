@@ -8,10 +8,18 @@ import { ChoiceRow } from "@/components/choice-row";
 import { Confirmation } from "@/components/confirmation";
 import { Notice } from "@/components/notice";
 import { Step } from "@/components/step";
-import { errorText, NOT_SENT, type ErrorText } from "@/lib/desk-errors";
+import {
+  errorText,
+  NOT_LENT,
+  NOT_SENT,
+  type ErrorText,
+} from "@/lib/desk-errors";
 import {
   BROKEN_REASONS,
   firstName,
+  lentText,
+  lockoutTips,
+  noLoanTips,
   NOTE_LENGTH,
   sentText,
   spareStatus,
@@ -19,21 +27,23 @@ import {
   type BrokenReason,
   type KeySituation,
   type RequestIssue,
+  type Issue,
   type SentText,
   type Settings,
 } from "@/lib/key-situation";
 import type { FoundStudent } from "@/lib/student-search";
-import { timeText } from "@/lib/times";
-import { loadKeys, sendRequest } from "./actions";
+import { dayTimeText, hoursFrom, timeText } from "@/lib/times";
+import { lendSpare, loadKeys, sendRequest } from "./actions";
 import { ChosenStudent } from "./chosen-student";
 import { Columns } from "./columns";
 import { EmergencySwitch } from "./emergency-switch";
+import { SpareForLockout } from "./spare-for-lockout";
 import { SpareForRequest } from "./spare-for-request";
 
-const ISSUES: { value: RequestIssue | "lockout"; label: string; disabled?: boolean }[] = [
+const ISSUES: { value: Issue; label: string }[] = [
   { value: "lost", label: "Lost key" },
   { value: "broken", label: "Broken key" },
-  { value: "lockout", label: "Locked out (not built yet)", disabled: true },
+  { value: "lockout", label: "Locked out" },
 ];
 const REASONS = Object.entries(BROKEN_REASONS).map(([value, label]) => ({
   value: value as BrokenReason,
@@ -50,7 +60,9 @@ type Props = {
 export function RequestForm({ student, settings, onChange, onFinished }: Props) {
   const name = firstName(student.name);
   const [keys, setKeys] = useState<KeySituation | "loading" | "failed">("loading");
-  const [issue, setIssue] = useState<RequestIssue | null>(null);
+  // A preview. The database sets the real time when the spare is lent.
+  const [returnBy, setReturnBy] = useState("");
+  const [issue, setIssue] = useState<Issue | null>(null);
   const [reason, setReason] = useState<BrokenReason | null>(null);
   const [reasonMissing, setReasonMissing] = useState(false);
   // Empty until the worker touches it, so the suggestion can still change.
@@ -67,10 +79,15 @@ export function RequestForm({ student, settings, onChange, onFinished }: Props) 
   const load = useCallback(
     () =>
       loadKeys(student.id).then(
-        (found) => setKeys(found ?? "failed"),
+        (found) => {
+          setKeys(found ?? "failed");
+          setReturnBy(
+            dayTimeText(hoursFrom(new Date().toISOString(), settings.loanHours)),
+          );
+        },
         () => setKeys("failed"),
       ),
-    [student.id],
+    [student.id, settings.loanHours],
   );
   useEffect(() => {
     load();
@@ -83,6 +100,7 @@ export function RequestForm({ student, settings, onChange, onFinished }: Props) 
     }
   }, [problem, reasonMissing]);
 
+  const room = `${student.hall} ${student.room}`;
   const situation = typeof keys === "string" ? null : keys;
   const spare = situation && spareStatus(situation);
   const lendNow = spare === "ready" && lend;
@@ -90,7 +108,7 @@ export function RequestForm({ student, settings, onChange, onFinished }: Props) 
   const suggested = spare === "missing";
   const emergency = issue === "lost" && (emergencyChoice ?? suggested);
 
-  async function send() {
+  async function save() {
     if (!situation || !issue || busy.current) return;
     if (issue === "broken" && !reason) {
       setProblem(null);
@@ -101,52 +119,88 @@ export function RequestForm({ student, settings, onChange, onFinished }: Props) 
     busy.current = true;
     setSending(true);
     try {
-      const result = await sendRequest({
-        studentId: student.id,
-        issue,
-        reason: issue === "broken" ? reason : null,
-        emergency,
-        note,
-        lendSpare: lendNow,
-      });
-      if (result.ok) {
-        const room = `${student.hall} ${student.room}`;
-        const { code, created_at } = result.data;
-        setProblem(null);
-        setSent({
-          ...sentText({
-            issue,
-            emergency,
-            student: student.name,
-            room,
-            spare: hasSpare ? (situation.spare?.number ?? null) : null,
-            lentNow: lendNow,
-          }),
-          subtitle: `#${code} · ${room} · ${timeText(created_at)}`,
-        });
-      } else {
-        // Something changed since the page was opened, so look again.
-        setProblem(errorText(result.error));
-        await load();
-      }
+      const refused =
+        issue === "lockout"
+          ? await lendForLockout(situation.spare?.number ?? 0)
+          : await send(issue, situation);
+      setProblem(refused && errorText(refused));
+      // Something changed since the page was opened, so look again.
+      if (refused) await load();
     } catch {
-      setProblem(NOT_SENT);
+      setProblem(issue === "lockout" ? NOT_LENT : NOT_SENT);
     }
     busy.current = false;
     setSending(false);
   }
 
+  /** Both of these show the confirmation, or return why it was refused. */
+  async function send(issue: RequestIssue, situation: KeySituation) {
+    const result = await sendRequest({
+      studentId: student.id,
+      issue,
+      reason: issue === "broken" ? reason : null,
+      emergency,
+      note,
+      lendSpare: lendNow,
+    });
+    if (!result.ok) return result.error;
+    const { code, created_at } = result.data;
+    setSent({
+      ...sentText({
+        issue,
+        emergency,
+        student: student.name,
+        room,
+        spare: hasSpare ? (situation.spare?.number ?? null) : null,
+        lentNow: lendNow,
+      }),
+      subtitle: `#${code} · ${room} · ${timeText(created_at)}`,
+    });
+    return null;
+  }
+
+  async function lendForLockout(number: number) {
+    const result = await lendSpare(student.id);
+    if (!result.ok) return result.error;
+    const { lent_at, due_at } = result.data;
+    setSent({
+      ...lentText({
+        student: student.name,
+        spare: number,
+        returnBy: due_at && dayTimeText(due_at),
+      }),
+      subtitle: `Spare key #${number} · ${room} · ${timeText(lent_at)}`,
+    });
+    return null;
+  }
+
+  function buttonText(): string {
+    if (sending) return issue === "lockout" ? "Saving…" : "Sending…";
+    if (problem === NOT_SENT || problem === NOT_LENT) return "Try again";
+    if (issue === "lockout") return "Lend spare key";
+    if (issue === "broken") return "Ask key shop to pick it up";
+    return emergency ? "Send as emergency" : "Send to key shop";
+  }
+
+  function tips(): string[] {
+    if (!situation || !spare || !issue) {
+      return [
+        "Check the room and ID number, not only the name.",
+        "Never lend a key until you know who they are.",
+      ];
+    }
+    if (issue !== "lockout") {
+      return tipsFor(issue, { settings, emergency, hasSpare });
+    }
+    return spare === "ready"
+      ? lockoutTips(returnBy, situation.lockoutLoans, settings)
+      : noLoanTips(spare, situation.spare?.number, settings);
+  }
+
   return (
     <Columns
       tipTitle={issue ? "Tell the student" : "Check who it is"}
-      tips={
-        issue
-          ? tipsFor(issue, { settings, emergency, hasSpare })
-          : [
-              "Check the room and ID number, not only the name.",
-              "Never lend a key until you know who they are.",
-            ]
-      }
+      tips={tips()}
     >
       <div ref={message} className="empty:hidden">
         {reasonMissing && (
@@ -195,7 +249,7 @@ export function RequestForm({ student, settings, onChange, onFinished }: Props) 
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            send();
+            save();
           }}
           className="flex flex-1 flex-col"
         >
@@ -210,7 +264,6 @@ export function RequestForm({ student, settings, onChange, onFinished }: Props) 
               options={ISSUES}
               value={issue}
               onChange={(value) => {
-                if (value === "lockout") return;
                 setIssue(value);
                 setReasonMissing(false);
                 setProblem(null);
@@ -265,7 +318,16 @@ export function RequestForm({ student, settings, onChange, onFinished }: Props) 
             )}
             <hr className="border-line" />
             <Step number={3} title="Spare key" waiting={!issue} />
-            {issue && (
+            {issue === "lockout" && (
+              <SpareForLockout
+                name={name}
+                situation={situation}
+                settings={settings}
+                returnBy={returnBy}
+                onReportLost={() => setIssue("lost")}
+              />
+            )}
+            {issue && issue !== "lockout" && (
               <>
                 <SpareForRequest
                   name={name}
@@ -296,16 +358,12 @@ export function RequestForm({ student, settings, onChange, onFinished }: Props) 
                 Cancel
               </Link>
               {issue && (
-                <button type="submit" className={primaryButton}>
-                  {sending
-                    ? "Sending…"
-                    : problem === NOT_SENT
-                      ? "Try again"
-                      : issue === "broken"
-                        ? "Ask key shop to pick it up"
-                        : emergency
-                          ? "Send as emergency"
-                          : "Send to key shop"}
+                <button
+                  type="submit"
+                  disabled={issue === "lockout" && spare !== "ready"}
+                  className={primaryButton}
+                >
+                  {buttonText()}
                 </button>
               )}
             </div>

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import {
   lastNote,
   openLoans,
@@ -6,22 +6,10 @@ import {
   setSpareMissing,
   withRoom,
 } from "./database";
-import { hasLocalDatabase, logIn } from "./demo-login";
+import { hasLocalDatabase } from "./demo-login";
+import { choose, problem, sent } from "./desk-form";
 
 test.skip(!hasLocalDatabase, "needs the local database");
-
-async function choose(page: Page, name: string, room: string) {
-  await logIn(page, "desk@example.com");
-  await page.getByRole("link", { name: "New" }).click();
-  await page.getByLabel("Name or student ID").fill(name);
-  await page
-    .getByRole("button", { name: new RegExp(`${name}.*Room ${room}`) })
-    .click();
-}
-
-// Inside main: Next.js keeps an alert of its own outside it.
-const problem = (page: Page) => page.getByRole("main").getByRole("alert");
-const sent = (page: Page) => page.getByRole("dialog");
 
 test("a lost key is sent once, even on a double click, and lends the spare", async ({
   page,

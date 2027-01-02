@@ -2,7 +2,7 @@ type Props<Value extends string> = {
   name: string;
   /** The id of the text that asks the question. */
   labelledBy: string;
-  options: { value: Value; label: string; disabled?: boolean }[];
+  options: { value: Value; label: string }[];
   value: Value | null;
   onChange: (value: Value) => void;
   /** The id of an error message, when nothing was chosen. */
@@ -37,7 +37,6 @@ export function ChoiceRow<Value extends string>({
             name={name}
             value={option.value}
             checked={value === option.value}
-            disabled={option.disabled}
             onChange={() => onChange(option.value)}
             className="absolute inset-0 cursor-[inherit] appearance-none outline-none"
           />

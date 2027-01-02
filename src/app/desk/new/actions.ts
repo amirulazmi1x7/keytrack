@@ -47,3 +47,12 @@ export async function sendRequest(input: RequestInput) {
     lend_spare: input.lendSpare,
   });
 }
+
+/** Lends the student's own spare. The database sets the return time. */
+export async function lendSpare(studentId: string) {
+  await requireRole("desk");
+  return callDatabase<{ lent_at: string; due_at: string | null }>(
+    "lend_spare",
+    { for_student: studentId },
+  );
+}

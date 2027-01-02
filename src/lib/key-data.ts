@@ -33,23 +33,26 @@ export async function getKeySituation(
   }
   if (!student.data?.room_id) return null;
 
-  const keys = await supabase
-    .from("keys")
-    .select(
-      "number, type, pair, student_id, is_missing, room_key_sets!inner(), spare_key_loans(id, lent_at, due_at)",
-    )
-    .eq("room_key_sets.room_id", student.data.room_id)
-    .is("room_key_sets.ended_at", null)
-    .is("spare_key_loans.returned_at", null)
-    .overrideTypes<KeyRow[], { merge: false }>();
-  if (keys.error) {
-    throw new Error("Could not load the keys", { cause: keys.error });
-  }
+  const [keys, lockouts] = await Promise.all([
+    supabase
+      .from("keys")
+      .select(
+        "number, type, pair, student_id, is_missing, room_key_sets!inner(), spare_key_loans(id, lent_at, due_at)",
+      )
+      .eq("room_key_sets.room_id", student.data.room_id)
+      .is("room_key_sets.ended_at", null)
+      .is("spare_key_loans.returned_at", null)
+      .overrideTypes<KeyRow[], { merge: false }>(),
+    supabase.rpc("count_lockout_loans", { for_student: studentId }),
+  ]);
+  const error = keys.error ?? lockouts.error;
+  if (error) throw new Error("Could not load the keys", { cause: error });
 
-  const own = keys.data.find(
+  const rows = keys.data ?? [];
+  const own = rows.find(
     (key) => key.type === "own" && key.student_id === studentId,
   );
-  const spare = keys.data.find(
+  const spare = rows.find(
     (key) => key.type === "spare" && key.pair === own?.pair,
   );
   const loan = spare?.spare_key_loans[0];
@@ -59,6 +62,7 @@ export async function getKeySituation(
     loan: loan
       ? { id: loan.id, lentAt: loan.lent_at, dueAt: loan.due_at }
       : null,
+    lockoutLoans: Number(lockouts.data),
   };
 }
 

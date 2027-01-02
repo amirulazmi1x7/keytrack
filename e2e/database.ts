@@ -85,3 +85,18 @@ export function lastNote(number: string): string {
      where q.room_id = ${room(number)} order by n.created_at desc limit 1;`,
   );
 }
+
+/** Adds lockout loans from this semester that were already returned. */
+export function addReturnedLockouts(number: string, studentName: string, times: number) {
+  sql(
+    `insert into spare_key_loans (key_id, student_id, reason, lent_by, lent_at, due_at, returned_to, returned_at)
+     select sp.id, s.id, 'lockout', d.id, t, t + interval '72 hours', d.id, t + interval '1 hour'
+     from generate_series(1, ${times}) n
+     cross join lateral (select now() - make_interval(days => n) as t) day
+     cross join (select id from profiles where role = 'desk' limit 1) d
+     join students s on s.name = '${studentName}' and s.room_id = ${room(number)}
+     join room_key_sets ks on ks.room_id = s.room_id and ks.ended_at is null
+     join keys k on k.key_set_id = ks.id and k.student_id = s.id
+     join keys sp on sp.key_set_id = ks.id and sp.type = 'spare' and sp.pair = k.pair;`,
+  );
+}

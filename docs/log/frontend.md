@@ -132,3 +132,20 @@ Part 2: lost or broken key, emergency, lending the spare, and the confirmation.
 ### Known gap
 
 "Home" and the key policy are mentioned in the confirmation, but Home has no list yet (next) and the Policy page is not built.
+
+## 2027-01-01: New request, part 3 (locked out)
+
+### Built
+
+- "Locked out" lends the student's own spare with a return time, shows how many loans they have had this semester, and confirms it (FD-02d, g and FD-03c). No request is made.
+
+### Decisions and why
+
+- **The return time on the form is a preview.** The database sets the real one when the spare is lent, and the confirmation shows that one.
+- **After the free loans the cost is shown, but lending still works** (as in Figma).
+- **Lend is off when the spare is missing or already out,** with the reason in its place.
+
+### Checked
+
+- Double click, Escape, a third loan, a missing spare, and a coworker lending the same spare first.
+- Times use Madison time, also when the clocks change.

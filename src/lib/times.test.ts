@@ -1,7 +1,17 @@
 import { expect, it } from "vitest";
-import { timeText } from "./times";
+import { dayTimeText, hoursFrom, timeText } from "./times";
 
 it("shows Madison time, in winter and in summer", () => {
   expect(timeText("2026-12-14T20:14:00Z")).toMatch(/^2:14\sPM$/);
   expect(timeText("2026-07-14T19:14:00Z")).toMatch(/^2:14\sPM$/);
+});
+
+it("names the day for a return time", () => {
+  expect(dayTimeText("2026-12-17T20:14:00Z")).toMatch(
+    /^Thu, Dec 17, 2:14\sPM$/,
+  );
+});
+
+it("counts hours from now, also when the clocks change", () => {
+  expect(hoursFrom("2026-10-31T17:00:00Z", 72)).toBe("2026-11-03T17:00:00.000Z");
 });

@@ -37,6 +37,11 @@ export const NOT_SENT: ErrorText = {
   text: "Your answers are still here. Check your connection and try again.",
 };
 
+export const NOT_LENT: ErrorText = {
+  title: "The loan was not saved",
+  text: "Check your connection and try again before you hand over the key.",
+};
+
 export function isDeskError(hint: string | undefined): hint is DeskError {
   return hint !== undefined && Object.hasOwn(DESK_ERRORS, hint);
 }

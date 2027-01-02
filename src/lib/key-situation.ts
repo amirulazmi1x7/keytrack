@@ -5,6 +5,8 @@ export type KeySituation = {
   spare: { number: number; isMissing: boolean } | null;
   /** Set while the student has that spare. An empty due time means "until pickup". */
   loan: { id: string; lentAt: string; dueAt: string | null } | null;
+  /** Lockout loans this semester, returned or not. */
+  lockoutLoans: number;
 };
 
 /** Rules and amounts Housing may still change. They live in the database. */
@@ -17,6 +19,8 @@ export type Settings = {
 };
 
 export type RequestIssue = "lost" | "broken";
+/** A lockout makes no request: nothing is sent to the key shop. */
+export type Issue = RequestIssue | "lockout";
 
 export const NOTE_LENGTH = 500;
 
@@ -145,5 +149,91 @@ export function sentText(input: SentInput): SentText {
       newKeys,
       collect,
     ],
+  };
+}
+
+const COUNT = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth"];
+
+/** What the next lockout loan costs. It never stops a loan. */
+export function loanCostText(loansSoFar: number, settings: Settings) {
+  const { freeLoans, extraLoanFee } = settings;
+  const which = COUNT[loansSoFar]
+    ? `${COUNT[loansSoFar]} loan`
+    : `Loan ${loansSoFar + 1}`;
+  return loansSoFar < freeLoans
+    ? {
+        title: `${which} this semester: free`,
+        text: `${freeLoans} loans are free each semester, then ${extraLoanFee} each. Nothing is sent to the key shop.`,
+      }
+    : {
+        title: `${which} this semester: ${extraLoanFee}`,
+        text: `The ${freeLoans} free loans are used. You can still lend the spare. Nothing is sent to the key shop.`,
+      };
+}
+
+/** The "Tell the student" card when their spare can be lent for a lockout. */
+export function lockoutTips(
+  returnBy: string,
+  loansSoFar: number,
+  { freeLoans, lateLoanFee, extraLoanFee }: Settings,
+): string[] {
+  return [
+    `Return the spare key to this desk by ${returnBy}.`,
+    `If it is late, the lock may be changed and they may be charged ${lateLoanFee}.`,
+    loansSoFar < freeLoans
+      ? "Next time, they can ask their House Fellow first."
+      : `This loan costs ${extraLoanFee}, added to their tuition bill. Next time, ask their House Fellow first.`,
+    "If their key turns out to be lost, come back and report it.",
+  ];
+}
+
+/** The "Tell the student" card when they are locked out and cannot get a spare. */
+export function noLoanTips(
+  status: "out" | "missing" | "none",
+  spareNumber: number | undefined,
+  { lateLoanFee }: Settings,
+): string[] {
+  if (status === "out") {
+    return [
+      "They can only borrow their own spare key.",
+      `Bring back spare #${spareNumber} to borrow it again.`,
+      "If it is inside their room, ask their House Fellow to let them in.",
+      `If it is missing, the lock may be changed and they may be charged ${lateLoanFee}.`,
+    ];
+  }
+  return [
+    "We have no spare key to lend them.",
+    "If their own key is inside the room, ask their House Fellow to let them in.",
+    ...(status === "missing"
+      ? ["If their own key is lost too, tell us now. It is an emergency."]
+      : []),
+  ];
+}
+
+type LentInput = {
+  student: string;
+  spare: number;
+  /** Empty when they keep it until a new key is picked up. */
+  returnBy: string | null;
+};
+
+/** The confirmation after lending a spare without a new request. */
+export function lentText({ student, spare, returnBy }: LentInput): SentText {
+  return {
+    title: "Spare key lent",
+    done: [
+      `Spare key #${spare} lent to ${student}`,
+      "Nothing was sent to the key shop",
+    ],
+    next: returnBy
+      ? [
+          `${firstName(student)} returns it to this desk by ${returnBy}.`,
+          "Check it in under Spares when it comes back.",
+          "If it is late, it shows as overdue on Home.",
+        ]
+      : [
+          `${firstName(student)} keeps it until the new key is picked up.`,
+          "Check it in under Spares when it comes back.",
+        ],
   };
 }

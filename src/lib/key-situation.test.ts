@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  lentText,
+  loanCostText,
+  lockoutTips,
   sentText,
   spareStatus,
   tipsFor,
@@ -18,6 +21,7 @@ const ready: KeySituation = {
   ownKeyMissing: false,
   spare: { number: 3, isMissing: false },
   loan: null,
+  lockoutLoans: 0,
 };
 const loan = { id: "l1", lentAt: "2026-12-14T20:14:00Z", dueAt: null };
 
@@ -80,5 +84,31 @@ describe("sentText", () => {
     expect(sentText({ ...request, emergency: true }).next.join()).not.toMatch(
       /has no key/,
     );
+  });
+});
+
+describe("loanCostText", () => {
+  it("counts this loan, and is free until the free ones are used", () => {
+    expect(loanCostText(0, settings).title).toBe("First loan this semester: free");
+    expect(loanCostText(1, settings).title).toBe("Second loan this semester: free");
+    expect(loanCostText(2, settings).title).toBe("Third loan this semester: $XX");
+    expect(loanCostText(2, settings).text).toMatch(/^The 2 free loans are used/);
+    expect(loanCostText(11, settings).title).toBe("Loan 12 this semester: $XX");
+  });
+});
+
+describe("locked out wording", () => {
+  it("tells the student the cost only when there is one", () => {
+    const by = "Thu, Dec 17, 2:14 PM";
+    expect(lockoutTips(by, 0, settings).join()).not.toMatch(/This loan costs/);
+    expect(lockoutTips(by, 2, settings).join()).toMatch(/This loan costs \$XX/);
+  });
+
+  it("says nothing went to the key shop", () => {
+    const text = lentText({ student: "Alex Chen", spare: 3, returnBy: "Thu" });
+    expect(text.done).toEqual([
+      "Spare key #3 lent to Alex Chen",
+      "Nothing was sent to the key shop",
+    ]);
   });
 });
