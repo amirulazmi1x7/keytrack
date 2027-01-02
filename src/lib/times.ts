@@ -40,3 +40,8 @@ const date = new Intl.DateTimeFormat("en-US", {
 export function dateText(when: string): string {
   return date.format(new Date(when));
 }
+
+/** The time if it was today, otherwise the date. */
+export function updatedText(when: string, now: string): string {
+  return dateText(when) === dateText(now) ? timeText(when) : dateText(when);
+}

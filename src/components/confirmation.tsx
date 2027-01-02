@@ -10,7 +10,10 @@ type Props = {
   subtitle: string;
   done: string[];
   next: string[];
-  /** Also runs on Escape, so a finished form can never be sent again. */
+  /**
+   * Clears the form. Runs for every way out of here, Escape and the browser's
+   * Back button included, so a finished form can never be sent again.
+   */
   onAnother: () => void;
 };
 
@@ -91,7 +94,7 @@ export function Confirmation({
         <button type="button" onClick={onAnother} className={secondaryButton}>
           Start another
         </button>
-        <Link href="/desk" className={primaryButton}>
+        <Link href="/desk" onClick={onAnother} className={primaryButton}>
           Back to Home
         </Link>
       </div>

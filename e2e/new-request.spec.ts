@@ -5,7 +5,7 @@ test.skip(!hasLocalDatabase, "needs the local database");
 
 test.beforeEach(async ({ page }) => {
   await logIn(page, "desk@example.com");
-  await page.getByRole("link", { name: "New" }).click();
+  await page.getByRole("link", { name: "New", exact: true }).click();
   await expect(page).toHaveURL("/desk/new");
 });
 
@@ -39,14 +39,14 @@ test("the desk tells two students with the same name apart", async ({
 
   // The next person in line must not inherit this student, whether the worker
   // presses New again or comes back from Home.
-  await page.getByRole("link", { name: "New" }).click();
+  await page.getByRole("link", { name: "New", exact: true }).click();
   await expect(search).toBeVisible();
   await expect(search).toHaveValue("");
   await search.fill("ben");
   await page.getByRole("button", { name: /Ben Okafor/ }).click();
   await page.getByRole("link", { name: "Home", exact: true }).first().click();
   await expect(page).toHaveURL("/desk");
-  await page.getByRole("link", { name: "New" }).click();
+  await page.getByRole("link", { name: "New", exact: true }).click();
   await expect(search).toBeVisible();
   await expect(search).toHaveValue("");
 });

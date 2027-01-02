@@ -170,3 +170,29 @@ Part 2: lost or broken key, emergency, lending the spare, and the confirmation.
 
 - Double clicks, undo and redo, a coworker checking the spare in first, both keys missing, and phone width.
 - Tests that use the same room now take turns (`withRoom` in `e2e/database.ts`).
+
+## 2027-01-01: Home lists
+
+### Built
+
+- Home shows every open request with its status and what to tell the student, what is ready for pickup, and which spares are out (FD-01a, c). The counts come from the same lists, so they always agree.
+- A **New key request** button at the top. `src/lib/desk-home.ts` holds the order and wording.
+
+### Decisions and why
+
+- **Names are shortened ("Priya N.")** as in Figma, because others can see the desk's screen.
+- **No buttons that lead nowhere:** "Hand out", "See all" and the arrows on the rows wait for their pages.
+- **"Ready since", not "notified",** because no emails are sent yet.
+- **An emergency says "at the top of their queue",** not "Lock change today" as in Figma. KeyTrack does not know that.
+- **Records updated shows as "Scheduled",** because ticking off the systems is the key shop's own step.
+- **"Back to Home" clears the sent form.** Before this, the browser's Back button brought the last student back.
+
+### Checked
+
+- A request just sent shows on Home, also after Back and Forward. Phone width.
+
+### Not built
+
+- Requests cancelled because the key was found are not on Home. Figma shows them until the spare is back; that belongs with the key found flow (Stage 5).
+- Home does not refresh by itself while it is open.
+- Spares and Policy pages, and the request page.

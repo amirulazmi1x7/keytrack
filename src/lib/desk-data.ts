@@ -1,5 +1,11 @@
 import "server-only";
 import type { PostgrestError } from "@supabase/supabase-js";
+import {
+  sortLoans,
+  sortRequests,
+  type HomeLoan,
+  type HomeRequest,
+} from "./desk-home";
 import type { Desk } from "./desks";
 import { createClient } from "./supabase/server";
 
@@ -48,39 +54,80 @@ export async function getWorkerDesks(
   return { desks, currentDeskId: profile.data?.current_desk_id ?? null };
 }
 
-/** The numbers at the top of the desk's Home. */
-export async function getDeskCounts(deskId: string) {
+type RequestRow = Pick<HomeRequest, "code" | "status" | "emergency"> & {
+  issue_type: HomeRequest["issue"];
+  created_at: string;
+  students: { name: string };
+  rooms: { number: string; halls: { name: string } };
+  request_events: { created_at: string }[];
+};
+
+/** Requests of this desk's halls that are not picked up or cancelled. */
+export async function getOpenRequests(deskId: string): Promise<HomeRequest[]> {
   const supabase = await connect();
-  const requests = () =>
-    supabase
-      .from("requests")
-      .select("id, rooms!inner(halls!inner(desk_id))", {
-        count: "exact",
-        head: true,
-      })
-      .eq("rooms.halls.desk_id", deskId);
-  const sparesOut = () =>
-    supabase
-      .from("spare_key_loans")
-      .select(
-        "id, keys!inner(room_key_sets!inner(rooms!inner(halls!inner(desk_id))))",
-        { count: "exact", head: true },
-      )
-      .eq("keys.room_key_sets.rooms.halls.desk_id", deskId)
-      .is("returned_at", null);
+  const { data, error } = await supabase
+    .from("requests")
+    .select(
+      "code, issue_type, status, emergency, created_at, students(name), rooms!inner(number, halls!inner(name, desk_id)), request_events(created_at)",
+    )
+    .eq("rooms.halls.desk_id", deskId)
+    .not("status", "in", "(picked_up,key_found)")
+    .order("created_at", {
+      referencedTable: "request_events",
+      ascending: false,
+    })
+    .limit(1, { referencedTable: "request_events" })
+    .overrideTypes<RequestRow[], { merge: false }>();
+  check(error);
+  return sortRequests(
+    (data ?? []).map((row) => ({
+      code: row.code,
+      issue: row.issue_type,
+      status: row.status,
+      emergency: row.emergency,
+      student: row.students.name,
+      hall: row.rooms.halls.name,
+      room: row.rooms.number,
+      createdAt: row.created_at,
+      since: row.request_events[0]?.created_at ?? row.created_at,
+    })),
+  );
+}
 
-  const [open, ready, out, overdue] = await Promise.all([
-    requests().not("status", "in", "(picked_up,key_found)"),
-    requests().eq("status", "ready_for_pickup"),
-    sparesOut(),
-    sparesOut().lt("due_at", new Date().toISOString()),
-  ]);
-  for (const result of [open, ready, out, overdue]) check(result.error);
-
-  return {
-    openRequests: open.count ?? 0,
-    readyForPickup: ready.count ?? 0,
-    sparesOut: out.count ?? 0,
-    sparesOverdue: overdue.count ?? 0,
+type LoanRow = {
+  id: string;
+  lent_at: string;
+  due_at: string | null;
+  students: { name: string };
+  requests: { issue_type: HomeRequest["issue"] } | null;
+  keys: {
+    is_missing: boolean;
+    room_key_sets: { rooms: { number: string; halls: { name: string } } };
   };
+};
+
+/** Spare keys of this desk's halls that are out now. */
+export async function getSparesOut(deskId: string): Promise<HomeLoan[]> {
+  const supabase = await connect();
+  const { data, error } = await supabase
+    .from("spare_key_loans")
+    .select(
+      "id, lent_at, due_at, students(name), requests(issue_type), keys!inner(is_missing, room_key_sets!inner(rooms!inner(number, halls!inner(name, desk_id))))",
+    )
+    .eq("keys.room_key_sets.rooms.halls.desk_id", deskId)
+    .is("returned_at", null)
+    .overrideTypes<LoanRow[], { merge: false }>();
+  check(error);
+  return sortLoans(
+    (data ?? []).map((row) => ({
+      id: row.id,
+      student: row.students.name,
+      hall: row.keys.room_key_sets.rooms.halls.name,
+      room: row.keys.room_key_sets.rooms.number,
+      lentAt: row.lent_at,
+      dueAt: row.due_at,
+      isMissing: row.keys.is_missing,
+      issue: row.requests?.issue_type ?? null,
+    })),
+  );
 }

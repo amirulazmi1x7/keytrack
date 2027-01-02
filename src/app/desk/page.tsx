@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
-import { FrostedCard } from "@/components/frosted-card";
+import { primaryButton } from "@/components/button-styles";
 import { StaffHeader } from "@/components/staff-header";
 import { StatCard } from "@/components/stat-card";
 import { requireRole } from "@/lib/auth";
-import { getDeskCounts, getWorkerDesks } from "@/lib/desk-data";
+import {
+  getOpenRequests,
+  getSparesOut,
+  getWorkerDesks,
+} from "@/lib/desk-data";
+import { loanState } from "@/lib/desk-home";
 import { pickCurrentDesk } from "@/lib/desks";
 import { DeskSwitcher } from "./desk-switcher";
+import { ReadyList, RequestTable, SpareList } from "./home-lists";
 
 export const metadata: Metadata = { title: "Front desk | KeyTrack" };
 
@@ -33,32 +40,47 @@ async function DeskHome() {
     );
   }
 
-  const counts = await getDeskCounts(desk.id);
+  const [requests, spares] = await Promise.all([
+    getOpenRequests(desk.id),
+    getSparesOut(desk.id),
+  ]);
+  const now = new Date().toISOString();
+  const ready = requests.filter((r) => r.status === "ready_for_pickup");
+  const overdue = spares.filter((s) => loanState(s, now) === "Overdue").length;
+
   return (
     <>
       <StaffHeader
         title={`${desk.name} Front Desk`}
         subtitle={`Hi ${firstName}. Here is what is happening with keys at your desk.`}
       >
-        {desks.length > 1 && <DeskSwitcher desks={desks} current={desk} />}
+        <div className="flex flex-wrap items-center gap-3">
+          {desks.length > 1 && <DeskSwitcher desks={desks} current={desk} />}
+          <Link href="/desk/new" className={primaryButton}>
+            New key request
+          </Link>
+        </div>
       </StaffHeader>
       <div className="grid gap-4 md:grid-cols-3">
-        <StatCard value={counts.openRequests} label="Open requests" />
-        <StatCard value={counts.readyForPickup} label="Ready for pickup" />
+        <StatCard value={requests.length} label="Open requests" />
+        <StatCard value={ready.length} label="Ready for pickup" />
         <StatCard
-          value={counts.sparesOut}
+          value={spares.length}
           label="Spare keys out"
-          warning={
-            counts.sparesOverdue ? `${counts.sparesOverdue} overdue` : undefined
-          }
+          warning={overdue ? `${overdue} overdue` : undefined}
         />
       </div>
-      <FrostedCard className="flex-1 py-5">
-        <h2 className="text-lg font-bold">Requests</h2>
-        <p className="mt-1 text-sm text-ink-soft">
-          The list of requests will show here. It is not built yet.
-        </p>
-      </FrostedCard>
+      <div className="flex flex-1 flex-col gap-4 xl:flex-row">
+        <RequestTable
+          requests={requests}
+          now={now}
+          showHall={desk.halls.length > 1}
+        />
+        <div className="flex flex-col gap-4 xl:w-80">
+          <ReadyList requests={ready} now={now} />
+          <SpareList loans={spares} now={now} />
+        </div>
+      </div>
     </>
   );
 }
