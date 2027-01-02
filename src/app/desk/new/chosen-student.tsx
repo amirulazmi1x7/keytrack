@@ -2,9 +2,14 @@ import Image from "next/image";
 import { useEffect, useRef } from "react";
 import { roomText, type FoundStudent } from "@/lib/student-search";
 
-type Props = { student: FoundStudent; onChange: () => void };
+type Props = {
+  student: FoundStudent;
+  onChange: () => void;
+  /** True while a request for this student is being sent. */
+  disabled: boolean;
+};
 
-export function ChosenStudent({ student, onChange }: Props) {
+export function ChosenStudent({ student, onChange, disabled }: Props) {
   // The button that was pressed is gone now, so move keyboard users here.
   const card = useRef<HTMLDivElement>(null);
   useEffect(() => card.current?.focus(), []);
@@ -30,7 +35,8 @@ export function ChosenStudent({ student, onChange }: Props) {
       <button
         type="button"
         onClick={onChange}
-        className="-my-2 rounded-lg px-2 py-2.5 text-sm font-semibold text-brand hover:underline focus-visible:outline-2 focus-visible:outline-brand"
+        disabled={disabled}
+        className="-my-2 rounded-lg px-2 py-2.5 text-sm font-semibold text-brand hover:underline disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-brand"
       >
         Change
       </button>

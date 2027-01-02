@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { requireRole } from "@/lib/auth";
 import { getWorkerDesks } from "@/lib/desk-data";
 import { pickCurrentDesk } from "@/lib/desks";
+import { getSettings } from "@/lib/key-data";
 import { NewRequest } from "./new-request";
 
 export const metadata: Metadata = { title: "New key request | KeyTrack" };
@@ -47,7 +48,10 @@ export default function NewRequestPage() {
 
 async function NewRequestForDesk() {
   const user = await requireRole("desk");
-  const { desks, currentDeskId } = await getWorkerDesks(user.id);
+  const [{ desks, currentDeskId }, settings] = await Promise.all([
+    getWorkerDesks(user.id),
+    getSettings(),
+  ]);
   const desk = pickCurrentDesk(desks, currentDeskId);
   if (!desk) {
     return (
@@ -56,5 +60,5 @@ async function NewRequestForDesk() {
       </p>
     );
   }
-  return <NewRequest desk={desk} />;
+  return <NewRequest desk={desk} settings={settings} />;
 }

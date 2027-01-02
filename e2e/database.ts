@@ -1,0 +1,87 @@
+import { execFileSync } from "node:child_process";
+
+const CONTAINER = "supabase_db_keytrack";
+
+/** Runs SQL in the local database only: it goes through Docker, not a web address. */
+export function sql(text: string): string {
+  return execFileSync(
+    "docker",
+    ["exec", "-i", CONTAINER, "psql", "-U", "postgres", "-AtqX", "-v", "ON_ERROR_STOP=1"],
+    { input: text, encoding: "utf8" },
+  ).trim();
+}
+
+const room = (number: string) =>
+  `(select r.id from rooms r join halls h on h.id = r.hall_id where h.name = 'Ogg' and r.number = '${number}')`;
+
+// Everything a desk worker can change in a room.
+const tables = (number: string) => ({
+  requests: `room_id = ${room(number)}`,
+  request_events: `request_id in (select id from requests where room_id = ${room(number)})`,
+  request_notes: `request_id in (select id from requests where room_id = ${room(number)})`,
+  keys: `key_set_id in (select id from room_key_sets where room_id = ${room(number)})`,
+  spare_key_loans: `key_id in (select k.id from keys k join room_key_sets s on s.id = k.key_set_id where s.room_id = ${room(number)})`,
+});
+
+/**
+ * Runs a test on one Ogg room, then puts the room back exactly as it was. Give
+ * each test its own room, because tests run at the same time.
+ */
+export async function withRoom(number: string, run: () => Promise<void>) {
+  const names = Object.entries(tables(number));
+  const before = names.map(([table, where]) => ({
+    table,
+    rows: sql(
+      `select coalesce(jsonb_agg(t), '[]') from ${table} t where ${where};`,
+    ),
+  }));
+  try {
+    await run();
+  } finally {
+    // "replica" skips the triggers that protect the history, for this change only.
+    sql(
+      [
+        "begin; set local session_replication_role = replica;",
+        ...names.toReversed().map(([table, where]) => `delete from ${table} where ${where};`),
+        ...before.map(
+          ({ table, rows }) =>
+            `insert into ${table} select * from jsonb_populate_recordset(null::${table}, $saved$${rows}$saved$);`,
+        ),
+        "commit;",
+      ].join("\n"),
+    );
+  }
+}
+
+/** One value about the requests of an Ogg room, newest first. */
+export function roomRequests(number: string): string[] {
+  return sql(
+    `select concat_ws(' ', q.issue_type, q.broken_reason, q.status, case when q.emergency then 'emergency' end)
+     from requests q where q.room_id = ${room(number)} order by q.created_at desc;`,
+  ).split("\n").filter(Boolean);
+}
+
+/** The spare loans still open in an Ogg room, such as "3 lost until pickup". */
+export function openLoans(number: string): string[] {
+  return sql(
+    `select concat_ws(' ', k.number, l.reason, case when l.due_at is null then 'until pickup' else 'with a due time' end)
+     from spare_key_loans l join keys k on k.id = l.key_id join room_key_sets s on s.id = k.key_set_id
+     where s.room_id = ${room(number)} and l.returned_at is null order by k.number;`,
+  ).split("\n").filter(Boolean);
+}
+
+export function setSpareMissing(number: string, studentName: string) {
+  sql(
+    `update keys set is_missing = true where type = 'spare' and (key_set_id, pair) in (
+       select k.key_set_id, k.pair from keys k join students s on s.id = k.student_id
+       join room_key_sets ks on ks.id = k.key_set_id
+       where s.name = '${studentName}' and ks.room_id = ${room(number)} and ks.ended_at is null);`,
+  );
+}
+
+export function lastNote(number: string): string {
+  return sql(
+    `select n.body from request_notes n join requests q on q.id = n.request_id
+     where q.room_id = ${room(number)} order by n.created_at desc limit 1;`,
+  );
+}

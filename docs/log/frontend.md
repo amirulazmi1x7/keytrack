@@ -103,3 +103,32 @@ Ameer approved a four-part plan: 1 find the student, 2 lost or broken key, 3 loc
 ### Next
 
 Part 2: lost or broken key, emergency, lending the spare, and the confirmation.
+
+## 2027-01-01: New request, part 2 (lost or broken key)
+
+### Built
+
+- After choosing a student: what happened, emergency, what is wrong with a broken key, lending their spare, a note, sending, and the confirmation (FD-02e, f, h, m, n, o and FD-03a, b, d).
+- `src/lib/key-situation.ts` holds the rules and wording, `src/lib/key-data.ts` reads the keys and calls the database functions, `src/lib/desk-errors.ts` holds the FD-08 wording.
+- Shared pieces: `ChoiceRow`, `Notice`, `Confirmation` and the button styles.
+
+### Decisions and why
+
+- **Nothing is chosen for the worker under "What happened?"** In Figma, Lost key is already picked, which is an easy way to order a lock change by mistake.
+- **A student who already has their spare keeps it,** and the form says so. That is what the database does; Figma has no drawing of it.
+- **The confirmation cannot be closed back to a filled-in form.** Escape does the same as "Start another", so nothing is sent twice.
+- **After any refusal the keys are loaded again,** because a coworker probably changed something. Typed answers stay.
+- **"Return when" is plain text,** because the database sets it (approved in the plan).
+- **Settings such as "$XX" come from the database,** not the code.
+
+### Tests that save something
+
+`e2e/database.ts` has `withRoom("340", ...)`: it puts the room back exactly as it was. Browser tests now all run at the same time, so give each of these tests its own room.
+
+### Checked
+
+- Double click, keyboard only, phone width, a lost connection, two workers sending at once, a note with symbols and emoji, both keys missing, and a spare already lent.
+
+### Known gap
+
+"Home" and the key policy are mentioned in the confirmation, but Home has no list yet (next) and the Policy page is not built.
