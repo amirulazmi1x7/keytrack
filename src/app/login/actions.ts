@@ -42,10 +42,3 @@ export async function signIn(
 
   redirect(homePathFor(profile.role));
 }
-
-export async function signOut() {
-  const supabase = await createClient();
-  // "local" signs out this browser only, not the person's other devices.
-  await supabase?.auth.signOut({ scope: "local" });
-  redirect("/login");
-}
