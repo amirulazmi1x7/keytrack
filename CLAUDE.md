@@ -125,7 +125,8 @@ Installed in `.claude/skills/` (source and license in `THIRD_PARTY_LICENSE` ther
 - `/execute-phase N`: build an approved plan, tests first. Pause after each task to explain it to Ameer. Do the Layer 4 review in the same session unless Ameer asks for a subagent.
 - `/diagnose`: find the root cause of a bug before fixing it.
 - `/verify`: run the proof before saying something works.
-- `/commit-phase` is mentioned by these skills but is not installed on purpose: it merges and pushes to main. Commit, push or merge only when Ameer asks, then explain the change plainly (see "How we work").
+- `/build-next`: work through an approved plan page by page without supervision. Ameer gave a standing yes (2027-01-01) to commit each page that passes every check, on a feature branch. Pushing, merging and deploying still need asking.
+- `/commit-phase` is mentioned by these skills but is not installed on purpose: it merges and pushes to main. Commit, push or merge only when Ameer asks, then explain the change plainly (see "How we work"). One standing exception: `/build-next` may commit.
 
 ## Sessions and documentation
 
