@@ -74,7 +74,7 @@ test("a spare lent by a coworker meanwhile is not lent twice", async ({
     await expect(sent(coworker)).toBeVisible();
     await page.getByRole("button", { name: "Lend spare key" }).click();
     await expect(problem(page)).toContainText("This spare key is already out");
-    await expect(page.getByText("Ben already has spare #4")).toBeVisible();
+    await expect(page.getByText("Ben already has a spare key")).toBeVisible();
     expect(openLoans("305")).toEqual(["4 lockout with a due time"]);
     await coworker.context().close();
   });

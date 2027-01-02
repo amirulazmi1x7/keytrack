@@ -1,3 +1,5 @@
+import { dateText } from "./times";
+
 /** What the desk needs to know about a student's keys before doing anything. */
 export type KeySituation = {
   ownKeyMissing: boolean;
@@ -7,7 +9,39 @@ export type KeySituation = {
   loan: { id: string; lentAt: string; dueAt: string | null } | null;
   /** Lockout loans this semester, returned or not. */
   lockoutLoans: number;
+  /** The lock change this room is waiting for, whoever reported it. */
+  roomRequest: OpenRequest | null;
+  /** This student's requests that are not finished, newest first. */
+  ownRequests: OpenRequest[];
 };
+
+export type OpenRequest = {
+  /** For example "KR-1051". */
+  code: string;
+  issue: "lost" | "broken" | "spare_not_returned";
+  status: OpenStatus;
+  /** When it reached this status. */
+  since: string;
+  emergency: boolean;
+  isOwn: boolean;
+  reportedBy: string;
+};
+
+export type OpenStatus =
+  | "submitted"
+  | "received"
+  | "scheduled"
+  | "records_updated"
+  | "installed"
+  | "ready_for_pickup";
+
+/** From the first status until the lock is changed. */
+export const BEFORE_LOCK_CHANGE: OpenStatus[] = [
+  "submitted",
+  "received",
+  "scheduled",
+  "records_updated",
+];
 
 /** Rules and amounts Housing may still change. They live in the database. */
 export type Settings = {
@@ -74,7 +108,7 @@ export function tipsFor(
     "Everyone in the room gets a new key, from this desk.",
     ...(emergency
       ? []
-      : ["It usually takes 3 to 7 days, longer during breaks."]),
+      : [USUAL_TIME]),
     "They can follow every step in KeyTrack.",
     `Replacement fee: ${settings.lostKeyFee}, added to their tuition bill.`,
     ...(hasSpare
@@ -213,12 +247,14 @@ export function noLoanTips(
 type LentInput = {
   student: string;
   spare: number;
-  /** Empty when they keep it until a new key is picked up. */
+  /** A time, or null when they keep it until a key is picked up. */
   returnBy: string | null;
+  /** For example "Repaired key is picked up". */
+  until?: string | null;
 };
 
 /** The confirmation after lending a spare without a new request. */
-export function lentText({ student, spare, returnBy }: LentInput): SentText {
+export function lentText({ student, spare, returnBy, until }: LentInput): SentText {
   return {
     title: "Spare key lent",
     done: [
@@ -232,8 +268,156 @@ export function lentText({ student, spare, returnBy }: LentInput): SentText {
           "If it is late, it shows as overdue on Home.",
         ]
       : [
-          `${firstName(student)} keeps it until the new key is picked up.`,
+          `${firstName(student)} keeps it ${untilText(until)}.`,
           "Check it in under Spares when it comes back.",
         ],
   };
+}
+
+/** What sending the form would do. */
+export type Plan =
+  | "new"
+  /** A roommate's request already covers the lock: add this key to it. */
+  | "add"
+  /** This key is already reported, so there is nothing to send. */
+  | "reported";
+
+export function planFor(issue: Issue, situation: KeySituation): Plan {
+  const { roomRequest, ownKeyMissing, ownRequests } = situation;
+  if (issue === "lost" && roomRequest) return ownKeyMissing ? "reported" : "add";
+  if (issue === "broken" && ownRequests.some((r) => r.issue === "broken")) {
+    return "reported";
+  }
+  return "new";
+}
+
+/**
+ * When a spare lent now comes back, if their own key is already reported. Null
+ * means a lockout loan with a return time. The database decides the same way.
+ */
+export function keepsUntilPickup(situation: KeySituation): string | null {
+  if (situation.ownKeyMissing && situation.roomRequest) {
+    return "New key is picked up";
+  }
+  return situation.ownRequests.some((r) => r.issue === "broken")
+    ? "Repaired key is picked up"
+    : null;
+}
+
+/** "Repaired key is picked up" inside a sentence. */
+export function untilText(until: string | null | undefined): string {
+  const event = until ?? "New key is picked up";
+  return `until the ${event[0].toLowerCase()}${event.slice(1)}`;
+}
+
+const ISSUE_NAMES = {
+  lost: "Lost key",
+  broken: "Broken key",
+  spare_not_returned: "Spare key not returned",
+};
+
+const STATUS_SINCE: Record<OpenStatus, string> = {
+  submitted: "Sent on",
+  received: "Received on",
+  scheduled: "Scheduled on",
+  records_updated: "Records updated on",
+  installed: "Lock changed on",
+  ready_for_pickup: "Ready for pickup since",
+};
+
+/** For example "Scheduled on Dec 12". */
+export function sinceText({ status, since }: OpenRequest): string {
+  return `${STATUS_SINCE[status]} ${dateText(since)}`;
+}
+
+/** For example "#KR-1051 · Lost key · Scheduled on Dec 12". */
+export function requestLine(request: OpenRequest): string {
+  return `#${request.code} · ${ISSUE_NAMES[request.issue]} · ${sinceText(request)}`;
+}
+
+const USUAL_TIME = "It usually takes 3 to 7 days, longer during breaks.";
+
+/** The "Tell the student" card when they already have an open request. */
+export function openRequestTips({ issue, status }: OpenRequest): string[] {
+  if (status === "ready_for_pickup") {
+    return [
+      issue === "broken"
+        ? "Their repaired key is ready at this desk."
+        : "Their new key is ready at this desk.",
+      "Return the spare key when they pick it up.",
+    ];
+  }
+  if (issue === "broken") {
+    return [
+      "Their request is already with the key shop.",
+      "They can follow each step in KeyTrack.",
+      "Return the spare key when they pick up the repaired one.",
+    ];
+  }
+  if (status === "installed") {
+    return [
+      "The lock is changed. Old keys and spares no longer work.",
+      "Everyone in the room gets a new key, from this desk.",
+      "They can follow every step in KeyTrack.",
+    ];
+  }
+  return [
+    "Their request is already with the key shop.",
+    USUAL_TIME,
+    "They can follow every step in KeyTrack.",
+    "Found the old key? Tell the desk right away.",
+  ];
+}
+
+/** The "Tell the student" card when a roommate's request covers their key. */
+export function addTips(emergency: boolean): string[] {
+  return [
+    "Their lock is already being changed.",
+    "Everyone in the room gets a new key, from this desk.",
+    "All old keys and spares for the room stop working when the lock is changed.",
+    ...(emergency
+      ? [
+          "Their request goes to the top of the key shop’s queue.",
+          "We have no spare key to lend them.",
+        ]
+      : [USUAL_TIME, "They can follow every step in KeyTrack."]),
+  ];
+}
+
+/** The confirmation after adding a lost key to the room's request. */
+export function addedText(input: Omit<SentInput, "issue">): SentText {
+  const { emergency, student, room, spare } = input;
+  const text = sentText({ ...input, issue: "lost" });
+  if (emergency) return { ...text, title: "Request is now an emergency" };
+  return {
+    title: "Lost key added",
+    done: [...text.done.slice(0, -1), "Added to the room’s open request"],
+    next: [
+      `The lock change already covers ${firstName(student)}. Old keys and spares stop working then.`,
+      `New keys come to this desk, one for each person in ${room}.`,
+      spare
+        ? "Hand them out. Collect the old keys and the spares."
+        : "Hand them out. Collect the old keys.",
+    ],
+  };
+}
+
+/** What checking a spare in did to the room's lock change, if anything. */
+export type ReturnOutcome =
+  | "returned"
+  | "request_cancelled"
+  | "request_continues"
+  | "lock_already_changed";
+
+export function checkedInText(outcome: ReturnOutcome, name: string): string {
+  switch (outcome) {
+    case "returned":
+      return `You can lend it to ${name} again.`;
+    case "request_cancelled":
+      return "The lock change that was requested for it is cancelled.";
+    case "request_continues":
+      return "The lock change goes on, because another key is still missing.";
+    case "lock_already_changed":
+      return "The lock is already changed, so this spare no longer works.";
+  }
 }

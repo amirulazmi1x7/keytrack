@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  addedText,
+  keepsUntilPickup,
   lentText,
   loanCostText,
   lockoutTips,
+  planFor,
+  requestLine,
   sentText,
   spareStatus,
   tipsFor,
   type KeySituation,
+  type OpenRequest,
   type Settings,
 } from "./key-situation";
 
@@ -22,7 +27,19 @@ const ready: KeySituation = {
   spare: { number: 3, isMissing: false },
   loan: null,
   lockoutLoans: 0,
+  roomRequest: null,
+  ownRequests: [],
 };
+const request = (changes: Partial<OpenRequest> = {}): OpenRequest => ({
+  code: "KR-1051",
+  issue: "lost",
+  status: "scheduled",
+  since: "2026-12-12T18:00:00Z",
+  emergency: false,
+  isOwn: false,
+  reportedBy: "Sam Torres",
+  ...changes,
+});
 const loan = { id: "l1", lentAt: "2026-12-14T20:14:00Z", dueAt: null };
 
 describe("spareStatus", () => {
@@ -110,5 +127,56 @@ describe("locked out wording", () => {
       "Spare key #3 lent to Alex Chen",
       "Nothing was sent to the key shop",
     ]);
+  });
+});
+
+describe("planFor", () => {
+  it("adds to the room's request instead of sending a second one", () => {
+    const room = { ...ready, roomRequest: request() };
+    expect(planFor("lost", ready)).toBe("new");
+    expect(planFor("lost", room)).toBe("add");
+    expect(planFor("lost", { ...room, ownKeyMissing: true })).toBe("reported");
+    expect(planFor("broken", room)).toBe("new");
+    expect(planFor("lockout", room)).toBe("new");
+  });
+
+  it("stops a second request for the same broken key, but not a lost one", () => {
+    const broken = request({ issue: "broken", isOwn: true });
+    const situation = { ...ready, ownRequests: [broken] };
+    expect(planFor("broken", situation)).toBe("reported");
+    expect(planFor("lost", situation)).toBe("new");
+  });
+});
+
+describe("keepsUntilPickup", () => {
+  it("matches the database: only with a request for the student's own key", () => {
+    const broken = request({ issue: "broken", isOwn: true });
+    expect(keepsUntilPickup(ready)).toBeNull();
+    expect(keepsUntilPickup({ ...ready, roomRequest: request() })).toBeNull();
+    expect(
+      keepsUntilPickup({ ...ready, roomRequest: request(), ownKeyMissing: true }),
+    ).toBe("New key is picked up");
+    expect(keepsUntilPickup({ ...ready, ownRequests: [broken] })).toBe(
+      "Repaired key is picked up",
+    );
+  });
+});
+
+describe("requestLine", () => {
+  it("says what it is, where it is, and since when", () => {
+    expect(requestLine(request())).toBe("#KR-1051 · Lost key · Scheduled on Dec 12");
+    expect(requestLine(request({ issue: "broken", status: "submitted" }))).toBe(
+      "#KR-1051 · Broken key · Sent on Dec 12",
+    );
+  });
+});
+
+describe("addedText", () => {
+  it("says when the room's request became an emergency", () => {
+    const added = { student: "Marcus Bell", room: "Ogg 118", spare: 4, lentNow: true };
+    expect(addedText({ ...added, emergency: false }).title).toBe("Lost key added");
+    const urgent = { ...added, emergency: true, spare: null, lentNow: false };
+    expect(addedText(urgent).title).toBe("Request is now an emergency");
+    expect(addedText(urgent).next[0]).toMatch(/^Marcus has no key/);
   });
 });

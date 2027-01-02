@@ -11,33 +11,54 @@ import { Step } from "@/components/step";
 import {
   errorText,
   NOT_LENT,
+  NOT_SAVED,
   NOT_SENT,
+  type DeskError,
   type ErrorText,
 } from "@/lib/desk-errors";
 import {
+  addedText,
+  addTips,
   BROKEN_REASONS,
   firstName,
+  keepsUntilPickup,
   lentText,
   lockoutTips,
   noLoanTips,
   NOTE_LENGTH,
+  openRequestTips,
+  planFor,
   sentText,
   spareStatus,
   tipsFor,
   type BrokenReason,
   type KeySituation,
-  type RequestIssue,
   type Issue,
+  type RequestIssue,
   type SentText,
   type Settings,
 } from "@/lib/key-situation";
 import type { FoundStudent } from "@/lib/student-search";
 import { dayTimeText, hoursFrom, timeText } from "@/lib/times";
-import { lendSpare, loadKeys, sendRequest } from "./actions";
+import {
+  addLostKey,
+  lendSpare,
+  loadKeys,
+  markSpareFound,
+  markSpareMissing,
+  returnSpare,
+  sendRequest,
+  undoReturnSpare,
+} from "./actions";
 import { ChosenStudent } from "./chosen-student";
 import { Columns } from "./columns";
 import { EmergencySwitch } from "./emergency-switch";
-import { SpareForLockout } from "./spare-for-lockout";
+import {
+  AlreadyReported,
+  OpenRequestNotice,
+  RoomRequestNotice,
+} from "./open-request-notice";
+import { SpareForLockout, type SpareChange } from "./spare-for-lockout";
 import { SpareForRequest } from "./spare-for-request";
 
 const ISSUES: { value: Issue; label: string }[] = [
@@ -72,6 +93,10 @@ export function RequestForm({ student, settings, onChange, onFinished }: Props) 
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<ErrorText | null>(null);
   const [sent, setSent] = useState<(SentText & { subtitle: string }) | null>(null);
+  // Their open request is shown first, until the worker says it is something else.
+  const [somethingElse, setSomethingElse] = useState(false);
+  const [change, setChange] = useState<SpareChange | null>(null);
+  const spareArea = useRef<HTMLDivElement>(null);
   const reasons = useRef<HTMLDivElement>(null);
   const message = useRef<HTMLDivElement>(null);
   const busy = useRef(false);
@@ -104,9 +129,15 @@ export function RequestForm({ student, settings, onChange, onFinished }: Props) 
   const situation = typeof keys === "string" ? null : keys;
   const spare = situation && spareStatus(situation);
   const lendNow = spare === "ready" && lend;
+  const untilPickup = situation && keepsUntilPickup(situation);
   const hasSpare = lendNow || spare === "out";
   const suggested = spare === "missing";
-  const emergency = issue === "lost" && (emergencyChoice ?? suggested);
+  const plan = situation && issue ? planFor(issue, situation) : "new";
+  const emergency =
+    issue === "lost" &&
+    (plan === "add" ? suggested : (emergencyChoice ?? suggested));
+  const ownRequest = situation?.ownRequests[0];
+  const stopped = ownRequest !== undefined && !somethingElse;
 
   async function save() {
     if (!situation || !issue || busy.current) return;
@@ -122,7 +153,9 @@ export function RequestForm({ student, settings, onChange, onFinished }: Props) 
       const refused =
         issue === "lockout"
           ? await lendForLockout(situation.spare?.number ?? 0)
-          : await send(issue, situation);
+          : plan === "add"
+            ? await add(situation)
+            : await send(issue, situation);
       setProblem(refused && errorText(refused));
       // Something changed since the page was opened, so look again.
       if (refused) await load();
@@ -133,7 +166,7 @@ export function RequestForm({ student, settings, onChange, onFinished }: Props) 
     setSending(false);
   }
 
-  /** Both of these show the confirmation, or return why it was refused. */
+  /** Each of these shows the confirmation, or returns why it was refused. */
   async function send(issue: RequestIssue, situation: KeySituation) {
     const result = await sendRequest({
       studentId: student.id,
@@ -159,6 +192,78 @@ export function RequestForm({ student, settings, onChange, onFinished }: Props) 
     return null;
   }
 
+  async function add(situation: KeySituation) {
+    const result = await addLostKey({
+      studentId: student.id,
+      note,
+      lendSpare: lendNow,
+    });
+    if (!result.ok) return result.error;
+    setSent({
+      ...addedText({
+        emergency,
+        student: student.name,
+        room,
+        spare: hasSpare ? (situation.spare?.number ?? null) : null,
+        lentNow: lendNow,
+      }),
+      subtitle: `#${result.data.code} · ${room} · ${timeText(new Date().toISOString())}`,
+    });
+    return null;
+  }
+
+  /** Checks a spare in, marks it missing, or takes either back. */
+  async function changeSpare(action: () => Promise<DeskError | null>) {
+    if (busy.current) return;
+    busy.current = true;
+    setSending(true);
+    try {
+      const refused = await action();
+      setProblem(refused && errorText(refused));
+      await load();
+      // The button that was pressed is gone now.
+      spareArea.current?.focus();
+    } catch {
+      setProblem(NOT_SAVED);
+    }
+    busy.current = false;
+    setSending(false);
+  }
+
+  const spareActions = {
+    onReturned: () =>
+      changeSpare(async () => {
+        const { loan, spare } = situation ?? {};
+        if (!loan || !spare) return null;
+        const result = await returnSpare(loan.id);
+        if (!result.ok) return result.error;
+        setChange({
+          kind: "returned",
+          spare: spare.number,
+          loanId: loan.id,
+          outcome: result.data,
+        });
+        return null;
+      }),
+    onMissing: () =>
+      changeSpare(async () => {
+        const result = await markSpareMissing(student.id);
+        if (!result.ok) return result.error;
+        setChange({ kind: "missing" });
+        return null;
+      }),
+    onUndo: () =>
+      changeSpare(async () => {
+        if (!change) return null;
+        const result =
+          change.kind === "returned"
+            ? await undoReturnSpare(change.loanId)
+            : await markSpareFound(student.id);
+        setChange(null);
+        return result.ok ? null : result.error;
+      }),
+  };
+
   async function lendForLockout(number: number) {
     const result = await lendSpare(student.id);
     if (!result.ok) return result.error;
@@ -168,6 +273,7 @@ export function RequestForm({ student, settings, onChange, onFinished }: Props) 
         student: student.name,
         spare: number,
         returnBy: due_at && dayTimeText(due_at),
+        until: untilPickup,
       }),
       subtitle: `Spare key #${number} · ${room} · ${timeText(lent_at)}`,
     });
@@ -179,18 +285,28 @@ export function RequestForm({ student, settings, onChange, onFinished }: Props) 
     if (problem === NOT_SENT || problem === NOT_LENT) return "Try again";
     if (issue === "lockout") return "Lend spare key";
     if (issue === "broken") return "Ask key shop to pick it up";
+    if (plan === "add") return emergency ? "Add as emergency" : "Add lost key";
     return emergency ? "Send as emergency" : "Send to key shop";
   }
 
   function tips(): string[] {
+    if (ownRequest && (stopped || plan === "reported")) {
+      return openRequestTips(ownRequest);
+    }
     if (!situation || !spare || !issue) {
       return [
         "Check the room and ID number, not only the name.",
         "Never lend a key until you know who they are.",
       ];
     }
+    if (plan !== "new") return addTips(emergency);
     if (issue !== "lockout") {
       return tipsFor(issue, { settings, emergency, hasSpare });
+    }
+    if (spare === "ready" && untilPickup) {
+      return ownRequest
+        ? openRequestTips(ownRequest)
+        : ["Return the spare key when they pick up the new one."];
     }
     return spare === "ready"
       ? lockoutTips(returnBy, situation.lockoutLoans, settings)
@@ -199,7 +315,7 @@ export function RequestForm({ student, settings, onChange, onFinished }: Props) 
 
   return (
     <Columns
-      tipTitle={issue ? "Tell the student" : "Check who it is"}
+      tipTitle={issue || stopped ? "Tell the student" : "Check who it is"}
       tips={tips()}
     >
       <div ref={message} className="empty:hidden">
@@ -244,7 +360,14 @@ export function RequestForm({ student, settings, onChange, onFinished }: Props) 
           </button>
         </Notice>
       )}
-      {situation && (
+      {stopped && (
+        <OpenRequestNotice
+          name={name}
+          requests={situation?.ownRequests ?? []}
+          onSomethingElse={() => setSomethingElse(true)}
+        />
+      )}
+      {situation && !stopped && (
         <form
           noValidate
           onSubmit={(event) => {
@@ -269,14 +392,21 @@ export function RequestForm({ student, settings, onChange, onFinished }: Props) 
                 setProblem(null);
               }}
             />
-            {issue === "lost" && (
+            {situation.roomRequest && plan === "add" && (
+              <RoomRequestNotice
+                name={name}
+                room={room}
+                request={situation.roomRequest}
+              />
+            )}
+            {issue === "lost" && plan === "new" && (
               <EmergencySwitch
                 on={emergency}
                 suggestedFor={suggested ? name : null}
                 onChange={setEmergencyChoice}
               />
             )}
-            {issue === "broken" && (
+            {issue === "broken" && plan === "new" && (
               <div ref={reasons} className="flex flex-col gap-1.5">
                 <p
                   id="reason-question"
@@ -316,23 +446,42 @@ export function RequestForm({ student, settings, onChange, onFinished }: Props) 
                 )}
               </div>
             )}
-            <hr className="border-line" />
-            <Step number={3} title="Spare key" waiting={!issue} />
-            {issue === "lockout" && (
-              <SpareForLockout
-                name={name}
-                situation={situation}
-                settings={settings}
-                returnBy={returnBy}
-                onReportLost={() => setIssue("lost")}
-              />
+            {plan === "reported" && issue !== "lockout" && issue && (
+              <AlreadyReported issue={issue} />
             )}
-            {issue && issue !== "lockout" && (
+            <hr className="border-line" />
+            <Step
+              number={3}
+              title="Spare key"
+              waiting={!issue || plan === "reported"}
+            />
+            {issue === "lockout" && (
+              <div
+                ref={spareArea}
+                tabIndex={-1}
+                className="flex flex-col gap-3.5 outline-none"
+              >
+                <SpareForLockout
+                  name={name}
+                  situation={situation}
+                  settings={settings}
+                  returnBy={returnBy}
+                  change={change}
+                  {...spareActions}
+                  onReportLost={() => {
+                    setChange(null);
+                    setIssue("lost");
+                  }}
+                />
+              </div>
+            )}
+            {issue && issue !== "lockout" && plan !== "reported" && (
               <>
                 <SpareForRequest
                   name={name}
                   issue={issue}
                   situation={situation}
+                  becomesEmergency={plan === "add"}
                   lend={lend}
                   onLend={setLend}
                 />
@@ -357,7 +506,7 @@ export function RequestForm({ student, settings, onChange, onFinished }: Props) 
               <Link href="/desk" className={secondaryButton}>
                 Cancel
               </Link>
-              {issue && (
+              {issue && plan !== "reported" && (
                 <button
                   type="submit"
                   disabled={issue === "lockout" && spare !== "ready"}

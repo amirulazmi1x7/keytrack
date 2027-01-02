@@ -15,6 +15,50 @@ const DESK_ERRORS = {
     title: "This room already has an open request",
     text: "Someone sent it before you. Open it before sending anything new.",
   },
+  no_open_request: {
+    title: "The room’s request is closed",
+    text: "Send a new lost key request instead.",
+  },
+  already_reported: {
+    title: "This key is already reported lost",
+    text: "It is on the room’s open request. You do not need to add it again.",
+  },
+  no_key: {
+    title: "No key on record for this student",
+    text: "Ask an admin to check the keys for this room.",
+  },
+  loan_not_found: {
+    title: "Spare key loan not found",
+    text: "It may belong to another desk.",
+  },
+  already_returned: {
+    title: "This spare is already checked in",
+    text: "Someone else checked it in. The form is up to date now.",
+  },
+  already_missing: {
+    title: "This spare is already marked missing",
+    text: "Someone else marked it. The form is up to date now.",
+  },
+  not_missing: {
+    title: "This spare is not marked missing",
+    text: "Someone else changed it. The form is up to date now.",
+  },
+  return_instead: {
+    title: "Check the spare in instead",
+    text: "A lock change was requested for this spare, so this cannot be undone here.",
+  },
+  too_late_to_undo: {
+    title: "It is too late to undo this",
+    text: "A check in can be undone for 15 minutes.",
+  },
+  not_returned: {
+    title: "This spare is already out again",
+    text: "Someone else undid the check in. The form is up to date now.",
+  },
+  request_changed: {
+    title: "This check in cannot be undone",
+    text: "It changed a lock change request. Call the key shop if this was a mistake.",
+  },
   no_spare: {
     title: "No spare key on record for this student",
     text: "Ask their House Fellow to let them in. An admin can check the room.",
@@ -40,6 +84,11 @@ export const NOT_SENT: ErrorText = {
 export const NOT_LENT: ErrorText = {
   title: "The loan was not saved",
   text: "Check your connection and try again before you hand over the key.",
+};
+
+export const NOT_SAVED: ErrorText = {
+  title: "This was not saved",
+  text: "Check your connection and try again.",
 };
 
 export function isDeskError(hint: string | undefined): hint is DeskError {

@@ -1,4 +1,6 @@
 import { execFileSync } from "node:child_process";
+import { mkdirSync, rmdirSync } from "node:fs";
+import { setTimeout as wait } from "node:timers/promises";
 
 const CONTAINER = "supabase_db_keytrack";
 
@@ -24,10 +26,11 @@ const tables = (number: string) => ({
 });
 
 /**
- * Runs a test on one Ogg room, then puts the room back exactly as it was. Give
- * each test its own room, because tests run at the same time.
+ * Runs a test on one Ogg room, then puts the room back exactly as it was. Tests
+ * run at the same time, so two that use the same room take turns.
  */
 export async function withRoom(number: string, run: () => Promise<void>) {
+  const unlock = await lockRoom(number);
   const names = Object.entries(tables(number));
   const before = names.map(([table, where]) => ({
     table,
@@ -50,6 +53,22 @@ export async function withRoom(number: string, run: () => Promise<void>) {
         "commit;",
       ].join("\n"),
     );
+    unlock();
+  }
+}
+
+/** Making a folder fails if it exists. Playwright empties test-results each run. */
+async function lockRoom(number: string) {
+  mkdirSync("test-results", { recursive: true });
+  const folder = `test-results/room-${number}`;
+  for (;;) {
+    try {
+      mkdirSync(folder);
+      return () => rmdirSync(folder);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      await wait(100);
+    }
   }
 }
 

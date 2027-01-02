@@ -9,6 +9,8 @@ type Props = {
   name: string;
   issue: RequestIssue;
   situation: KeySituation;
+  /** Adding this key to the room's request makes it one if the spare is missing. */
+  becomesEmergency: boolean;
   lend: boolean;
   onLend: (lend: boolean) => void;
 };
@@ -18,6 +20,7 @@ export function SpareForRequest({
   name,
   issue,
   situation,
+  becomesEmergency,
   lend,
   onLend,
 }: Props) {
@@ -27,7 +30,17 @@ export function SpareForRequest({
 
   switch (spareStatus(situation)) {
     case "missing":
-      return (
+      return becomesEmergency ? (
+        <Notice
+          kind="warning"
+          title={`${name}’s spare key is missing too, so this becomes an emergency`}
+        >
+          <p>
+            The request moves to the top of the key shop’s queue. A roommate’s
+            spare cannot be lent.
+          </p>
+        </Notice>
+      ) : (
         <Notice kind="warning" title={`${name}’s spare key is missing`}>
           <p>A roommate’s spare cannot be lent, even if it is at the desk.</p>
         </Notice>

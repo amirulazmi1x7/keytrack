@@ -6,6 +6,7 @@ import {
   NOTE_LENGTH,
   type BrokenReason,
   type RequestIssue,
+  type ReturnOutcome,
 } from "@/lib/key-situation";
 import { findStudents } from "@/lib/student-data";
 import { readSearch } from "@/lib/student-search";
@@ -55,4 +56,40 @@ export async function lendSpare(studentId: string) {
     "lend_spare",
     { for_student: studentId },
   );
+}
+
+/** Adds a roommate's lost key to the lock change their room is waiting for. */
+export async function addLostKey(input: {
+  studentId: string;
+  note: string;
+  lendSpare: boolean;
+}) {
+  await requireRole("desk");
+  return callDatabase<{ code: string; emergency: boolean }>("add_lost_key", {
+    for_student: input.studentId,
+    note: String(input.note).slice(0, NOTE_LENGTH),
+    lend_spare: input.lendSpare,
+  });
+}
+
+export async function returnSpare(loanId: string) {
+  await requireRole("desk");
+  return callDatabase<ReturnOutcome>("return_spare", { for_loan: loanId });
+}
+
+export async function undoReturnSpare(loanId: string) {
+  await requireRole("desk");
+  return callDatabase<unknown>("undo_return_spare", { for_loan: loanId });
+}
+
+export async function markSpareMissing(studentId: string) {
+  await requireRole("desk");
+  return callDatabase<unknown>("mark_spare_missing", {
+    for_student: studentId,
+  });
+}
+
+export async function markSpareFound(studentId: string) {
+  await requireRole("desk");
+  return callDatabase<unknown>("mark_spare_found", { for_student: studentId });
 }

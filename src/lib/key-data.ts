@@ -1,6 +1,11 @@
 import "server-only";
 import { isDeskError, type DeskError } from "./desk-errors";
-import type { KeySituation, Settings } from "./key-situation";
+import {
+  BEFORE_LOCK_CHANGE,
+  type KeySituation,
+  type OpenRequest,
+  type Settings,
+} from "./key-situation";
 import { createClient } from "./supabase/server";
 
 async function connect() {
@@ -18,6 +23,14 @@ type KeyRow = {
   spare_key_loans: { id: string; lent_at: string; due_at: string | null }[];
 };
 
+type RequestRow = Pick<OpenRequest, "code" | "status" | "emergency"> & {
+  issue_type: OpenRequest["issue"];
+  student_id: string;
+  created_at: string;
+  students: { name: string };
+  request_events: { created_at: string }[];
+};
+
 /** The student's keys as they are now, or null if this desk may not see them. */
 export async function getKeySituation(
   studentId: string,
@@ -33,7 +46,7 @@ export async function getKeySituation(
   }
   if (!student.data?.room_id) return null;
 
-  const [keys, lockouts] = await Promise.all([
+  const [keys, lockouts, requests] = await Promise.all([
     supabase
       .from("keys")
       .select(
@@ -44,8 +57,22 @@ export async function getKeySituation(
       .is("spare_key_loans.returned_at", null)
       .overrideTypes<KeyRow[], { merge: false }>(),
     supabase.rpc("count_lockout_loans", { for_student: studentId }),
+    supabase
+      .from("requests")
+      .select(
+        "code, issue_type, status, emergency, student_id, created_at, students(name), request_events(created_at)",
+      )
+      .eq("room_id", student.data.room_id)
+      .not("status", "in", "(picked_up,key_found)")
+      .order("created_at", { ascending: false })
+      .order("created_at", {
+        referencedTable: "request_events",
+        ascending: false,
+      })
+      .limit(1, { referencedTable: "request_events" })
+      .overrideTypes<RequestRow[], { merge: false }>(),
   ]);
-  const error = keys.error ?? lockouts.error;
+  const error = keys.error ?? lockouts.error ?? requests.error;
   if (error) throw new Error("Could not load the keys", { cause: error });
 
   const rows = keys.data ?? [];
@@ -55,6 +82,17 @@ export async function getKeySituation(
   const spare = rows.find(
     (key) => key.type === "spare" && key.pair === own?.pair,
   );
+  const open = (requests.data ?? []).map(
+    (row): OpenRequest => ({
+      code: row.code,
+      issue: row.issue_type,
+      status: row.status,
+      since: row.request_events[0]?.created_at ?? row.created_at,
+      emergency: row.emergency,
+      isOwn: row.student_id === studentId,
+      reportedBy: row.students.name,
+    }),
+  );
   const loan = spare?.spare_key_loans[0];
   return {
     ownKeyMissing: own?.is_missing ?? false,
@@ -63,6 +101,12 @@ export async function getKeySituation(
       ? { id: loan.id, lentAt: loan.lent_at, dueAt: loan.due_at }
       : null,
     lockoutLoans: Number(lockouts.data),
+    roomRequest:
+      open.find(
+        ({ issue, status }) =>
+          issue !== "broken" && BEFORE_LOCK_CHANGE.includes(status),
+      ) ?? null,
+    ownRequests: open.filter((request) => request.isOwn),
   };
 }
 

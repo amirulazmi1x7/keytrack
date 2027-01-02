@@ -29,3 +29,14 @@ export function dayTimeText(when: string): string {
 export function hoursFrom(when: string, hours: number): string {
   return new Date(Date.parse(when) + hours * 60 * 60 * 1000).toISOString();
 }
+
+const date = new Intl.DateTimeFormat("en-US", {
+  timeZone,
+  month: "short",
+  day: "numeric",
+});
+
+/** For example "Dec 12". */
+export function dateText(when: string): string {
+  return date.format(new Date(when));
+}

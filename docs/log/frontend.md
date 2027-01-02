@@ -149,3 +149,24 @@ Part 2: lost or broken key, emergency, lending the spare, and the confirmation.
 
 - Double click, Escape, a third loan, a missing spare, and a coworker lending the same spare first.
 - Times use Madison time, also when the clocks change.
+
+## 2027-01-01: New request, part 4 (special cases)
+
+### Built
+
+- A student who already has an open request sees it first, with "Something else happened" to go on (FD-02d).
+- A lost key in a room whose lock is already being changed is added to that request, as an emergency if their spare is missing too (FD-02l, q, r, s).
+- A spare that is already out can be checked in or marked missing from the form, each with Undo (FD-02i, j, k).
+
+### Decisions and why
+
+- **A key that is already reported cannot be sent again.** The form says so instead of showing a Send button.
+- **If their own key is already reported, a spare is kept until pickup** and is not counted as a lockout loan, as the database does. Figma does not draw this.
+- **The form warns before "It is missing" turns an open request into an emergency,** because nobody can remove that flag today (open question in `docs/DECISIONS.md`).
+- **Undo is hidden when a check in changed a lock change request,** because the database refuses it.
+- **"View request" is left out** until there is a request page.
+
+### Checked
+
+- Double clicks, undo and redo, a coworker checking the spare in first, both keys missing, and phone width.
+- Tests that use the same room now take turns (`withRoom` in `e2e/database.ts`).
