@@ -34,8 +34,10 @@ export function NavLink({ label, icon, href }: NavItem) {
       </span>
     );
   }
+  // On its own page a link loads it from scratch, so "New" gives an empty form.
+  const Anchor = isCurrent ? "a" : Link;
   return (
-    <Link
+    <Anchor
       href={href}
       aria-current={isCurrent ? "page" : undefined}
       className={`${itemClass} focus-visible:outline-2 focus-visible:outline-white ${
@@ -45,6 +47,6 @@ export function NavLink({ label, icon, href }: NavItem) {
       }`}
     >
       {content}
-    </Link>
+    </Anchor>
   );
 }

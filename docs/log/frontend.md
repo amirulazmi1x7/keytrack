@@ -76,3 +76,30 @@ On the `desk-screens` branch. Login was committed first, as `fe9c0b6` (key found
 ### Next
 
 A short plan for New request (FD-02 and FD-03 screens), for Ameer to approve first. The Home lists are not in the current plan, so they need a place in it.
+
+## 2027-01-01: New request, part 1 (find the student)
+
+Ameer approved a four-part plan: 1 find the student, 2 lost or broken key, 3 locked out, 4 special cases (open request, roommate's request, spare out or missing). The Home lists come right after.
+
+### Built
+
+- `/desk/new`, opened from **New** in the sidebar: search by name or student ID, results, no match, searching, a failed search, and the chosen student with "Change" (FD-02a, b, c, p and the top of FD-02e).
+- `src/lib/student-search.ts` holds the search rules and wording, `src/lib/student-data.ts` the query. `Step` and `TipCard` in `src/components/` are for the next parts too.
+
+### Decisions and why
+
+- **Searches stay out of the page address,** so names and student IDs are not left in the browser history. Only the last 4 digits of an ID reach the browser.
+- **The form starts empty on every visit,** and when New is pressed again. Next.js would otherwise bring back the last student, and a request could go out under the wrong name.
+- **Search starts at 2 letters or 4 digits,** and shows 10 students at most.
+- **A desk with one hall says "in Ogg Hall". A desk with several says "at the Chadbourne desk"** and shows the hall on each result.
+- **Every action calls `requireRole`.** `src/proxy.ts` now lets button presses through to it: its own redirect broke them when a login had ended, so the search said it failed instead of opening the login page.
+- **Different from Figma:** the key policy card is left out until the Policy page exists, and the yellow card's text is 14px, not 13px.
+
+### Checked
+
+- Lint, types, 31 unit tests, the build and 15 browser tests (1 skipped: it only runs without a database). `e2e/new-request.spec.ts` covers the two Alex Chens, a typed ID, another desk's student, a failed search and an ended login.
+- Compared with Figma at 1280 x 832, and looked at a 420 pixel wide window and the two-hall Chadbourne desk.
+
+### Next
+
+Part 2: lost or broken key, emergency, lending the spare, and the confirmation.

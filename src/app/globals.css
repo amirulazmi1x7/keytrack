@@ -16,6 +16,10 @@
   --color-ink-soft: #374151;
   --color-ink-muted: #6b7280;
   --color-ink-faint: #9ca3af;
+  --color-warn-soft: #fef3c7;
+  --color-warn-line: #d9770680;
+  --color-warn-ink: #92400e;
+  --color-good-line: #16a34a80;
 }
 
 /* Frosted glass cards: see-through white, a blur behind, a bright inner edge

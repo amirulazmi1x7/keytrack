@@ -3,7 +3,7 @@ import { StaffLayout } from "@/components/staff-layout";
 
 const NAV: NavItem[] = [
   { label: "Home", icon: "home", href: "/desk" },
-  { label: "New", icon: "plus" },
+  { label: "New", icon: "plus", href: "/desk/new" },
   { label: "Spares", icon: "key" },
   { label: "Policy", icon: "file" },
 ];

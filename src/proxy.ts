@@ -33,7 +33,13 @@ export async function proxy(request: NextRequest) {
   });
 
   const { data } = await supabase.auth.getClaims();
-  return data ? response : toLogin();
+  if (data) return response;
+
+  // A redirect from here would break a button press on an open page. Every
+  // action calls requireRole, and its redirect to the login page does work.
+  const isAction =
+    request.method === "POST" && request.headers.has("next-action");
+  return isAction ? response : toLogin();
 }
 
 export const config = {
