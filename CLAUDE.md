@@ -20,15 +20,17 @@ Goal: a fully working app (frontend, backend, database) deployed to production w
 | Key shop | Desktop + phone (field view) | Work the queue, schedule, record core changes, tick off each system, install, close out, roll back |
 | Admin | Desktop | Manage halls, rooms, users |
 
-Each role only sees what it needs. Students see only their own requests. Desk workers see their own hall.
+Each role only sees what it needs. Students see only their own requests. Desk workers see every hall their desk serves (some desks serve several halls).
 
 ## Request lifecycle
 
 ```
 submitted -> received -> scheduled -> records_updated -> installed -> ready_for_pickup -> picked_up
-                    \-> key_found (cancel or roll back from any state before picked_up)
+                    \-> key_found (cancel and roll back, only before installed)
 emergency = a flag on the request, not a status
 ```
+
+**The physical lock change is the cancel deadline.** If the key is found or the spare returned before `installed`, the request is cancelled at no charge and the key shop undoes its records. After that it cannot be cancelled.
 
 Student-facing labels: Reported, Scheduled, Lock changed, Ready for pickup, Picked up.
 Every status change is written to an event log (who, what, when) and triggers notifications.
@@ -38,7 +40,7 @@ Every status change is written to an event log (who, what, when) and triggers no
 1. Desk creates a request for a student (optionally issues a spare key, optionally flags emergency).
 2. Key shop sees it in the queue (sorted by days waiting, emergencies on top), schedules it, records the core change, ticks off each system, installs, closes out.
 3. Student sees every step on their tracker and gets an email at each step.
-4. Desk hands out the new key and checks the spare back in; request closes.
+4. Desk hands out the new keys (one per resident after a lock change) and checks the spare back in; request closes.
 5. Then: alerts, key found and roll back, spare keys page, completed page with stats, mobile field view, messages.
 
 ## Stack (confirmed 2026-12-26)
@@ -47,6 +49,7 @@ Every status change is written to an event log (who, what, when) and triggers no
 - Supabase: Postgres, Auth, Row Level Security, Realtime
 - Email: Resend, added in Stage 3 (decided)
 - Hosting: Vercel (app) + Supabase (database)
+- Live site: https://keytrack-eta.vercel.app. **Pushing to `main` publishes it**, so push there only when Ameer asks. The GitHub repo is public.
 - Tests: Vitest for logic, Playwright for the core loop
 - Versions: Node 22 (`.nvmrc`), TypeScript 6.0 until the Next.js lint tools support 7
 - Next.js 16 differs from older versions: read `AGENTS.md` before writing Next.js code
@@ -61,24 +64,32 @@ Run `nvm use` first.
 | `npm run lint` | Check code style and common mistakes |
 | `npm run typecheck` | Check types |
 | `npm test` | Unit tests (Vitest), files named `*.test.ts` next to the code |
+| `npx supabase start` / `npx supabase stop` | Start or stop the local database (needs Docker). Stop it on public Wi-Fi |
+| `npx supabase test db` | Database tests |
 | `npm run build` then `npm run test:e2e` | Browser tests (Playwright) in `e2e/`, run against the production build |
 
 Colors are named in `src/app/globals.css`: use classes like `bg-brand`, `bg-page`, `border-line` and `text-ink-soft`, not raw hex values.
 
-## Data model (starting sketch)
+## Data model (Stage 1 approved 2026-12-29)
 
-- `profiles` (id, name, role, hall_id)
-- `halls`, `rooms` (hall_id, number, has_mailbox_core)
-- `requests` (id, code like KR-1033, room_id, student_id, created_by, issue_type, emergency, status, notes, timestamps)
-- `request_events` (request_id, actor_id, from_status, to_status, note, created_at)
-- `record_updates` (request_id, system: keystone | starrez | tracking_sheet | lenel, updated_by, updated_at)
-- `spare_key_loans` (room_id, student_id, spare_number, reason, checked_out_at, due_at, returned_at, request_id)
-- `messages` (request_id, sender_id, body, created_at)
+Full columns, access rules and reasons are in `docs/log/database.md`. For tables already built, `supabase/migrations/` is the source of truth. Later changes go in new migration files.
+
+- **Places:** `desks`, `halls` (each belongs to a desk), `rooms`
+- **People:** `profiles` (one per login, with a role), `staff_desks` (desks a worker may cover), `students` (residents, with or without a login)
+- **Requests:** `requests` (one open lost key request per room until the lock is changed), `request_events` (added to only, never edited), `request_notes` (staff only)
+- **Keys:** `room_key_sets` (each key code a room has had; staff only), `keys` (residents' own keys and the spares, belonging to a key set; each spare is paired with one resident's key, and only that resident can borrow it), `spare_key_loans` (a lockout loan may have no request)
+- **Rules that may change:** `settings` (loan hours, free loans, fees)
+- **Later:** `record_updates` (Stage 2: keystone, starrez, tracking_sheet, lenel), `key_handouts` (Stage 2: who picked up a new key and returned the old one), `messages` (Stage 5)
+
+Status changes go through one database function that checks the move and writes the event.
 
 ## Decisions and constraints
 
 - **Integrations are Phase 2.** Phase 1 is standalone: key shop staff update Keystone, StarRez, the spreadsheet and Lenel themselves and tick each off in KeyTrack. Later: read-only StarRez/TMA, then writes, Lenel last (needs UW IT, licenses, security review).
-- **OPEN: storing core and fob codes.** The Figma request detail screen saves new codes with the request. Decide before building it: store only the packet number, or store codes visible to key shop only.
+- **A lock change replaces every key to the room.** Every resident gets a new key, and old spares are retired. The request reaches `picked_up` only when all of them have theirs. Roommates may see that their lock is changing, but not who lost the key.
+- **The code stamped on the key is stored**, visible to desk and key shop, never to students.
+- **OPEN: storing lock core and fob codes.** Decide before Stage 2: store only the packet number, or store codes visible to key shop only.
+- Never put real key, core or fob codes in the repo or the demo.
 - **Public deployment uses fake data only.** The public link runs a demo with seeded sample data and demo logins per role. Real student data needs UW approval (privacy, hosting) and a separate production setup.
 - Fees are placeholders ("$XX") until Housing confirms amounts.
 - No real Wiscard scanning in Phase 1: search or type the student ID.
@@ -100,6 +111,12 @@ Style: Inter; brand red #b21e2a; page #f5f5f5; text #1a1a1a / #374151 / #6b7280 
 - Plan before coding; small commits; one feature per branch.
 - Keep README and this file updated as decisions change.
 
+### After every commit: explain it plainly
+
+Ameer is short on time. In the same turn as the commit, say in a few plain sentences what changed and what it means for the app (what works now, who would notice). No quiz or understanding questions.
+
+Still ask Ameer to make the real decisions, as always: keep each one short, with a recommendation, so a yes or no is enough.
+
 ## Project skills
 
 Installed in `.claude/skills/` (source and license in `THIRD_PARTY_LICENSE` there). Where a skill conflicts with this file, this file wins.
@@ -108,7 +125,7 @@ Installed in `.claude/skills/` (source and license in `THIRD_PARTY_LICENSE` ther
 - `/execute-phase N`: build an approved plan, tests first. Pause after each task to explain it to Ameer. Do the Layer 4 review in the same session unless Ameer asks for a subagent.
 - `/diagnose`: find the root cause of a bug before fixing it.
 - `/verify`: run the proof before saying something works.
-- `/commit-phase` is mentioned by these skills but is not installed on purpose: it merges and pushes to main. Commit, push or merge only when Ameer asks.
+- `/commit-phase` is mentioned by these skills but is not installed on purpose: it merges and pushes to main. Commit, push or merge only when Ameer asks, then explain the change plainly (see "How we work").
 
 ## Sessions and documentation
 
