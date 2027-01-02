@@ -2,15 +2,18 @@
 
 Last updated: 2027-01-01. Kept up to date by the Documents session.
 
-**Now:** Stage 1, the desk creates a request. One piece of Stage 0 is left: the login page.
+**Now:** Stage 1, the desk creates a request. Stage 0 (Setup) is done: Ameer approved the login page.
 **Live:** the start page is at https://keytrack-eta.vercel.app. It has no database or logins yet. A push to `main` updates it.
-**Next step:** Frontend builds the login page, the shared staff layout and the New request screen, in that order. The database side of the desk's work (create a request, lend a spare, take it back) is built, tested and merged into `main` ([pull request](https://github.com/amirulazmi1x7/keytrack/pull/1), `afa5bc3`). The live site was published again and looks the same, because there is no online database yet. Details are in the [database log](log/database.md).
+**Next step:** Ameer reviews a short plan for the New request screen. No code is written for it yet. The login page, shared staff layout and desk Home counts are approved and committed on the `desk-screens` branch (latest `4ff9138`). Nothing on that branch is pushed or merged, so none of it is on the live site. Details are in the [frontend log](log/frontend.md).
+**Database:** the database side of the desk's work (create a request, lend a spare, take it back) is built, tested and merged into `main` ([pull request](https://github.com/amirulazmi1x7/keytrack/pull/1), `afa5bc3`). An online demo database was created on 2027-01-01, but it is empty and the live site is not connected to it ([operations log](log/operations.md)). Details of the tables and functions are in the [database log](log/database.md).
 **Design:** the Stage 1 desk screens for creating requests, lending and returning are all drawn in Figma and match the database functions. They wait for Ameer's review. Build from the lettered frames (such as FD-06a and FD-07a), not the original FD-06 and FD-07. FD-08 lists the wording for each error. Key shop and student screens also need changes for the unreturned spare and cancel rules, planned with their own stages. Details are in the [product design log](log/product-design.md).
 
 ## Waiting on Ameer
 
 Design and data:
 
+- [ ] Review the short plan for the New request screen, in the Frontend session.
+- [ ] Desk Home lists (requests, ready for pickup, spare keys): they are not built, and the plan has no step for them. When should they be built? Suggested by Documents: right after the New request screen, so a new request shows up on Home.
 - [ ] Review the desk screens in Figma ([list](log/product-design.md)): Home (FD-01a to FD-01d) and the New request screens (FD-02e to FD-02t, FD-03a to FD-03d), Spare keys (FD-06a to FD-06l), Key policy (FD-07a) and error wording (FD-08).
 - [ ] Emergency tag: who can remove it when it no longer applies, such as when a missing spare turns up? Nobody can today.
 - [ ] Found key photos: who can see them before the request closes? They show the code stamped on the key. Suggested: only that student, the desk and the key shop. Needed by Stage 3.
@@ -22,6 +25,7 @@ Design and data:
 
 From the draft environments and secrets plan ([details](log/operations.md)), which also needs Ameer's review:
 
+- [ ] Sign in the Supabase command line tool, so Operations can set up the tables and fake data in the online demo database.
 - [ ] Let Vercel previews share the demo database at first? Recommended: yes, since its data is fake.
 - [ ] Online demo logins: which ones do visitors get? Proposed: student, desk and key shop only, with the admin login kept private. Not needed until the online database is set up.
 
@@ -41,7 +45,7 @@ To ask Housing or the key shop ([details](log/product-design.md)):
 
 Legend: [x] done, [~] in progress, [ ] not started
 
-### Stage 0: Setup [~]
+### Stage 0: Setup [x]
 - [x] Project brief (`CLAUDE.md`)
 - [x] Project skills installed
 - [x] Sessions and docs organized
@@ -55,10 +59,10 @@ Legend: [x] done, [~] in progress, [ ] not started
 - [x] Stage 1 tables built and tested (13 tables)
 - [x] Access rules built and tested
 - [x] Fake data (local database)
-- [~] Login for each role: the logins work in the local database, but the app has no login page yet
+- [x] Login for each role, with a login page (on the `desk-screens` branch, not merged yet)
 
 ### Stage 1: Desk creates a request [~]
-The database functions that create a request, lend a spare and take it back are built. No screens are built yet.
+The database functions that create a request, lend a spare and take it back are built. The staff layout and a desk Home with three counts are built and approved. The New request screen and the Home lists are not built.
 
 ### Stage 2: Key shop works the queue and closes out [ ]
 ### Stage 3: Student tracker and emails [ ]

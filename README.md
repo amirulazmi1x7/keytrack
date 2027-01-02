@@ -24,13 +24,15 @@ Then open http://localhost:3000.
 
 ## Local database
 
-The app doesn't use the database yet. To run it, start Docker first.
+Logging in and the pages behind it use the database. The start page works without it. To run the database, start Docker first.
 
 | Command | What it does |
 | --- | --- |
 | `npx supabase start` | Start the local database |
 | `npx supabase stop` | Stop it |
 | `npx supabase db reset` | Erase it, rebuild it from the migrations and load the fake data |
+
+To log in, copy `.env.example` to `.env.local` and fill in the two values. `npx supabase status` shows both. Git ignores `.env.local`; never put the secret key in it. Then run the app and open http://localhost:3000/login.
 
 You can view the data at http://localhost:54323. The demo logins are in `supabase/seed.sql`. That file is for local use only: never load it into an online database, because its password is public.
 

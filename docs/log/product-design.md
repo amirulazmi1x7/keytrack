@@ -466,3 +466,8 @@ Asked for by Ameer. Checked against the messages and rules in `supabase/migratio
 - **Prototype limits:** asking for the lock change from FD-06k jumps to the Dec 16 screens. After a paid loan, the screen behind "Spare key lent" still says "First loan". View request is not linked. FD-02l and FD-02r are separate starting points, because the prototype cannot look up the spare.
 - **Open for Ameer:** when the borrowed spare comes back in time but the lock change goes on for another missing key, does the borrower still pay? Suggestion: no, because their key came back. FD-06l does not mention a charge yet.
 - **Next:** the desk screens for creating requests, lending and returning are ready to build.
+
+### A spare returned in time is never charged (2027-01-01)
+
+- **Decided by Ameer** (passed on by Planning and Documents, recorded in `docs/DECISIONS.md`): a borrower who returns the spare before the lock is changed pays nothing, even if the lock change goes on because a roommate's key is missing. Housing still has to confirm it. This closes the open question in the entry above.
+- **Wording updated:** FD-06f, FD-06g, FD-06h, FD-06l, and step 4 of "Spare not returned" on FD-07a.

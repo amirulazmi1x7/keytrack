@@ -94,3 +94,10 @@ From the Database session. Nothing has been set up online.
 - **Do not load `supabase/seed.sql` into an online database as it is.** It creates five demo logins, including an admin, and their shared password is in the file, which will be public once pushed.
 - **Before the first hosted database:** plan with the Database session how the demo gets the same fake data with its own passwords, kept out of the repo. Avoid Supabase commands that load the seed file into the linked online project.
 - **For Ameer to decide then:** which demo logins visitors get. Proposed: student, desk and key shop only, with the admin login kept private.
+
+## 2027-01-01: online demo database started
+
+- **Asked for by Ameer:** an online database with its own passwords and only fake data.
+- **Created:** Supabase project `keytrack-demo` (`wphkijkoejbpnerbnexn`), free plan, US East, close to where Vercel runs the app. It is empty so far, and the live site is not connected to it.
+- **Passwords:** each demo login gets its own random password. They are only in `.env.demo-logins.local` on Ameer's Mac, which git ignores. The online data file holds scrambled versions (hashes), and `supabase/seed.sql` is not loaded as it is.
+- **Waiting on Ameer:** sign in the Supabase command line tool, so the exact migration files can be sent.

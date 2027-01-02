@@ -6,6 +6,12 @@ Newest first, one entry per date. Kept up to date by the Documents session.
 
 - Decided: if a borrower returns the spare in time but the lock still changes because a roommate's key is missing, the borrower pays nothing. Housing still has to confirm.
 - Decided the order for the first screens: login page, shared staff layout, then the New request screen.
+- Built the login page and a simple start page for each role on the `desk-screens` branch, with browser tests. Ameer approved it, and it is committed (`6107b0e`), not pushed. This finishes Stage 0.
+- Changed the found key rule in the app to match the cancel deadline: a found key can't be reported once the lock is changed. Same branch (`fe9c0b6`).
+- Built the shared staff layout: red sidebar, frosted cards, a desk switcher, and a desk Home with three real counts. Ameer approved it, and it is committed (`4ff9138`), not pushed.
+- Fixed log out so the last person's page does not stay in the browser tab on a shared computer (`437b481`).
+- Decided: sidebar links sit in the middle of the page height, on every page.
+- Created an online demo database (Supabase free plan), at Ameer's request. It is empty, and the live site is not connected to it. Each demo login will have its own password, kept out of the repo.
 
 ## 2026-12-30
 

@@ -6,6 +6,7 @@ Kept up to date by the Documents session. "Before 2026-12-26" means the decision
 
 | Date | Decision | Why | Alternatives |
 | --- | --- | --- | --- |
+| 2027-01-01 | Sidebar links sit in the middle of the page height on every page, including the student pages when they are built | Ameer's choice | Near the top, as the Figma staff frames still show |
 | 2027-01-01 | If a borrower returns the spare in time but the lock still changes because a roommate's key is missing, the borrower pays nothing. Housing still has to confirm | Their key came back | - |
 | 2026-12-30 | Students still upload photos of a found key, and the desk also checks the real key. The photos are deleted once the request closes | - | No photos, only the desk check |
 | 2026-12-30 | A lost spare skips the grace period: when a student says they lost the borrowed spare, the desk marks it missing and can ask for the lock change at once. The grace period still applies while the spare may come back | Waiting only makes sense while the spare may come back | The grace period always applies |
@@ -73,6 +74,7 @@ Kept up to date by the Documents session. "Before 2026-12-26" means the decision
 | Whether Housing agrees that the student who borrowed an unreturned spare pays for the lock change, and whether the fee is the same as for a lost key | - | Not recorded | Housing |
 | Whether the "3 to 7 days" shown on the screens is right | - | Not recorded | Housing |
 | Whether any key rules differ by hall | The policy page (FD-07a) assumes they are the same everywhere | Not recorded | Housing |
+| When to build the desk Home lists (requests, ready for pickup, spare keys), which have no step in the plan | Right after the New request screen, so a new request shows up on Home (suggested by Documents) | Stage 1 | Ameer |
 | Who can remove the emergency flag when it no longer applies | Nobody can today | Not recorded | Ameer |
 | Whether Housing agrees that the borrower pays nothing when their spare comes back in time but the lock still changes because a roommate's key is missing | - | Not recorded | Housing |
 | Who can see the found key photos before the request closes | Only that student, the desk and the key shop (suggested by Product design: they show the code stamped on the key) | Stage 3 | Ameer |
