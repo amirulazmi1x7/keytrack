@@ -12,7 +12,9 @@ export const REQUEST_STATUSES = [
 
 export type RequestStatus = (typeof REQUEST_STATUSES)[number];
 
-/** A found key can be reported from any state before the new key is picked up. */
+/** A found key can stop the request only until the lock is physically changed. */
 export function canReportKeyFound(status: RequestStatus): boolean {
-  return status !== "picked_up" && status !== "key_found";
+  return (
+    REQUEST_STATUSES.indexOf(status) < REQUEST_STATUSES.indexOf("installed")
+  );
 }

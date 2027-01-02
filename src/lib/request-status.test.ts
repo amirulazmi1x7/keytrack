@@ -7,16 +7,16 @@ describe("canReportKeyFound", () => {
     "received",
     "scheduled",
     "records_updated",
-    "installed",
-    "ready_for_pickup",
   ] as const)("allows a found key while the request is %s", (status) => {
     expect(canReportKeyFound(status)).toBe(true);
   });
 
-  it.each(["picked_up", "key_found"] as const)(
-    "does not allow it once the request is %s",
-    (status) => {
-      expect(canReportKeyFound(status)).toBe(false);
-    },
-  );
+  it.each([
+    "installed",
+    "ready_for_pickup",
+    "picked_up",
+    "key_found",
+  ] as const)("does not allow it once the request is %s", (status) => {
+    expect(canReportKeyFound(status)).toBe(false);
+  });
 });
